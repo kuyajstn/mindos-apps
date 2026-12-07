@@ -1,0 +1,34 @@
+/* ═══════════════════════════════════════════════════════════════
+   Handy-Layout der Küche (07.12.) über dem CSS aus view.js (die gemeinsame Hülle steht in ../basis.css).
+   Die Küche ist ein geschlossener Rahmen .kue > .phone: Blätter, Kochlauf und Meldungen liegen absolut
+   darin, gescrollt wird nur .scroll. Am Mac misst hoehe() die Höhe am Obsidian-Tab, den gibt es hier nicht:
+   Der Rahmen füllt deshalb per CSS den Bildschirm. „#hub .kue …“ vorn, damit es gegen das CSS der Küche
+   gewinnt, das später im Dokument steht. Die Abstände oben und unten waren im Entwurf fürs iPhone gebaut
+   (60 px oben, Leiste 84 px), am Mac sind sie kleiner: hier wieder aus den Sicherheitsabständen.
+   ═══════════════════════════════════════════════════════════════ */
+html, body { background:#0A0908; }
+
+/* Die Seite selbst scrollt nie. Von oben mit --app-h, nicht bottom:0 (iOS-26-Fehler, basis.css). */
+#hub { position:fixed; top:0; left:0; right:0; height:var(--app-h); overflow:hidden; }
+#hub > div, #hub .kue { height:100%; }
+/* Tastatur offen (app.js setzt .tastatur, --vv-h, --vv-o): Der Rahmen füllt nur den sichtbaren Teil,
+   Blätter (unten im Rahmen) sitzen damit über der Tastatur. Leiste und feste Knöpfe machen Platz. */
+html.tastatur #hub { top:var(--vv-o); height:var(--vv-h); }
+html.tastatur #hub .kue :is(.leiste, .fest, .parkt) { display:none; }
+
+#hub .kue .phone { width:100% !important; max-width:none; height:100% !important; margin:0; border:0; border-radius:0; box-shadow:none;
+  /* Höhe der Leiste unten: 84 px wie im Entwurf bei 34 px Home-Balken */
+  --kue-lh:calc(60px + max(var(--sa-u) - 10px, 8px)); }
+#hub .kue .scroll { padding-top:calc(var(--sa-o) + 12px); padding-bottom:calc(var(--kue-lh) + 106px); }
+#hub .kue .phone.mitlauf .scroll { padding-bottom:calc(var(--kue-lh) + 176px); }
+#hub .kue .leiste { height:var(--kue-lh); }
+#hub .kue .fest { bottom:calc(var(--kue-lh) + 12px); }
+#hub .kue .phone.mitlauf .fest { bottom:calc(var(--kue-lh) + 80px); }
+#hub .kue .parkt { bottom:calc(var(--kue-lh) + 8px); }
+/* Kochlauf (Vollbild im Rahmen): Kopf unter der Statusleiste */
+#hub .kue .lk { padding-top:calc(var(--sa-o) + 10px); }
+/* Fuß der Blätter und des Kochlaufs über dem Home-Balken */
+#hub .kue .fuss { padding-bottom:max(calc(var(--sa-u) - 4px), 16px); }
+/* Meldung oben (Toast) und Schreibfehler unter der Statusleiste */
+#hub .kue .toast { height:calc(var(--sa-o) + 50px); padding-bottom:14px; }
+#hub .kue .kue-fehler { top:calc(var(--sa-o) + 10px); }

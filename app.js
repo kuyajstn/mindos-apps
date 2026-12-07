@@ -346,13 +346,26 @@ function frontmatter(text) {
 // den Grundstock in Vorrat.md unter seiner Überschrift ab).
 function listen(body, ab = 0) {
   const out = []; let code = false, kommentar = false;
+  // Küche (07.12., APP.nummeriert): wie Dataview auch nummerierte Einträge („1. Schritt“) und `parent`
+  // (Zeile des übergeordneten Eintrags, oben ohne). Die älteren Apps bleiben ohne, ihre Hubs sind darauf eingestellt.
+  const voll = !!APP.nummeriert, stapel = [];
   for (const [i, z] of body.split('\n').entries()) {
     if (/^\s*```/.test(z)) { code = !code; continue; }
     if (code) continue;
     if (kommentar) { if (z.includes('-->')) kommentar = false; continue; }
     if (z.includes('<!--') && !z.includes('-->')) { kommentar = true; continue; }
-    const m = z.match(/^\s*[-*+]\s+(?:\[.\]\s+)?(.*)$/);
-    if (m) out.push({ text:m[1].trim(), position:{ start:{ line:ab + i } } });
+    if (!voll) {
+      const m = z.match(/^\s*[-*+]\s+(?:\[.\]\s+)?(.*)$/);
+      if (m) out.push({ text:m[1].trim(), position:{ start:{ line:ab + i } } });
+      continue;
+    }
+    const m = z.match(/^(\s*)(?:[-*+]|\d+[.)])\s+(?:\[.\]\s+)?(.*)$/);
+    if (!m) { if (z.trim() && !/^\s/.test(z)) stapel.length = 0; continue; }   // Text am Rand beendet die Liste
+    const einzug = m[1].replace(/\t/g, '    ').length;
+    while (stapel.length && stapel[stapel.length - 1][0] >= einzug) stapel.pop();
+    const li = { text:m[2].trim(), position:{ start:{ line:ab + i } } };
+    if (stapel.length) li.parent = stapel[stapel.length - 1][1];
+    stapel.push([einzug, ab + i]); out.push(li);
   }
   return out;
 }
@@ -417,6 +430,11 @@ function datum(d) {
     toFormat:f => f.replace('yyyy', d.getFullYear()).replace('MM', zwei(d.getMonth() + 1)).replace('dd', zwei(d.getDate())),
     toString:() => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}` };
 }
+// „2026-12-07 1830 YouTube.md“ → Zeitpunkt in ms, „2026-12-07 Skyr.md“ → der Tag, sonst 0.
+function zeitAusName(p) {
+  const m = p.split('/').pop().match(/^(\d{4})-(\d\d)-(\d\d)(?: (\d\d)(\d\d)\b)?/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+}
 function shim(root) {
   const seiten = {};
   const seite = p => {
@@ -426,6 +444,8 @@ function shim(root) {
       const ab = dateien[p].text.slice(0, dateien[p].text.length - body.length).split('\n').length - 1;
       seiten[p] = { ...fm, file:{ path:p, name:p.split('/').pop().replace(/\.md$/, ''),
         folder:p.split('/').slice(0, -1).join('/'), size:new TextEncoder().encode(dateien[p].text).length,
+        // GitHub nennt keine Dateizeiten. Nur zum Sortieren (Küche): aus dem Datum vorn im Namen, sonst 0.
+        ctime:zeitAusName(p), mtime:zeitAusName(p),
         lists:datenArray(listen(body, ab)) } };   // wie Dataview: .values ist das Array
     }
     return seiten[p];
@@ -443,7 +463,22 @@ function shim(root) {
     current: () => seite(HUB),
     // Nur was die Hubs von Luxon brauchen (Daily Journal: Tag, plus/minus Tage, yyyy-MM-dd, weekday).
     date: w => { const d = w === 'today' || w == null ? new Date() : new Date(w); d.setHours(12, 0, 0, 0); return datum(d); },
-    el: (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; root.appendChild(e); return e; },
+    // Dritte Angabe wie Dataview: { cls, attr, container } (Küche: dv.el('div', '', { cls:'kue' })).
+    el: (tag, text, o = {}) => { const e = document.createElement(tag); if (text) e.textContent = text;
+      if (o.cls) e.className = [].concat(o.cls).join(' ');
+      for (const [k, v] of Object.entries(o.attr || {})) e.setAttribute(k, v);
+      (o.container || root).appendChild(e); return e; },
+    // Wie Dataviews dv.view (Küche, 07.12.): <pfad>.js oder <pfad>/view.js (+ view.css) aus den geladenen Dateien,
+    // ausgeführt als async Funktion mit dv und input; app und require wie beim Hub-Block selbst.
+    // Die Datei muss in HUB_APP.dateien stehen, sonst gibt es hier nichts zu laden.
+    view: async (pfad, input) => {
+      const p = String(pfad).replace(/^\/+|\/+$/g, '');
+      const js = [p, `${p}.js`, `${p}/view.js`].find(x => x.endsWith('.js') && dateien[x]);
+      if (!js) throw new Error(`${p}: view.js nicht geladen (fehlt in HUB_APP.dateien)`);
+      const css = js.endsWith('/view.js') && dateien[js.replace(/js$/, 'css')];
+      if (css) { const st = document.createElement('style'); st.textContent = css.text; root.appendChild(st); }
+      await new AsyncFunction('dv', 'input', 'app', 'require', dateien[js].text)(dv, input, app, require);
+    },
   };
   const app = {
     vault: {
@@ -474,6 +509,8 @@ function shim(root) {
         await schreiben({ art:'ersetzen', pfad:f.path, text, sha:(lies(K_CACHE) || {})[f.path]?.sha ?? null });
       },
       process: async (f, fn) => { const neu = fn(dateien[f.path]?.text ?? ''); await app.vault.modify(f, neu); return neu; },
+      // GitHub kennt keine leeren Ordner: Der Ordner entsteht mit der ersten Datei darin (Küche: Nachkochen/).
+      createFolder: async p => ({ path:p, name:p.split('/').pop(), children:[] }),
       // Papierkorb: Auf GitHub gelöscht ist zurückholbar (die Geschichte bleibt), wie Obsidians .trash.
       trash: loeschen, delete: loeschen,
       getResourcePath: f => bilder[f.path] || '',
@@ -489,6 +526,13 @@ function shim(root) {
     },
     metadataCache: {
       getFileCache: f => dateien[f?.path] ? { headings:ueberschriften(dateien[f.path].text), frontmatter:frontmatter(dateien[f.path].text).fm } : null,
+      // Link → Datei (Küche: Bildpfade ohne Ordner). Erst der genaue Pfad, dann derselbe Dateiname irgendwo.
+      getFirstLinkpathDest: link => {
+        const n = String(link || '').split('|')[0].replace(/#.*$/, '').trim(); if (!n) return null;
+        const alle = [...Object.keys(dateien), ...Object.keys(bilder)];
+        const p = [n, `${n}.md`].find(x => alle.includes(x)) || alle.find(x => x.endsWith(`/${n}`) || x.endsWith(`/${n}.md`));
+        return p ? datei(p) : null;
+      },
     },
     // Am Handy gibt es kein Obsidian: Notizen zeigt der Leser, Befehle laufen ins Leere.
     workspace: {
@@ -887,7 +931,7 @@ const feldZeigen = el => {
 };
 document.addEventListener('focusin', e => {
   const el = e.target;
-  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt')) return;
+  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf')) return;
   [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms));
 });
 hubEl.addEventListener('focusin', e => { if (textfeld(e.target)) hubEl.style.minHeight = `${hubEl.offsetHeight}px`; });
@@ -1101,7 +1145,7 @@ async function start() {
 // Deshalb einmal kurz nach dem Start neu aufbauen, nur wenn nichts offen ist, das dabei verloren ginge.
 function nachbauen() {
   if (!navigator.standalone) return;
-  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt')
+  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf')
     || document.activeElement?.matches?.('input, textarea');
   [700, 2000].forEach(ms => setTimeout(() => { if (!offen()) hubStarten(); }, ms));
 }

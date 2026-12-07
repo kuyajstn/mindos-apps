@@ -1,21 +1,21 @@
-# MindOS-Apps — Arbeitsplatz (Training, Küche, Journal)
+# MindOS-Apps — Arbeitsplatz (Training, Küche, Journal, Küche neu)
 
 Hubs aus dem Vault als Web-Apps fürs iPhone, je Hub ein Symbol auf dem Startbildschirm, kein App Store.
 **Die Apps haben keinen eigenen Hub-Code.** Sie laden den Hub aus dem Vault-Repo auf GitHub und führen dessen
 DataviewJS-Block aus. `app.js` bildet nur die Obsidian-Stellen nach, die die Hubs benutzen, und ist für alle
 Apps **eine** Datei.
 
-| | Training | Küche | Journal |
-|---|---|---|---|
-| Adresse | `/training/` | `/kitchen/` | `/journal/` |
-| Hub | `02 Life OS/Training Hub.md` | `02 Life OS/Ernährung/Kitchen Hub.md` | `02 Life OS/Daily Journal.md` |
-| Welche Dateien | `window.HUB_APP` in `training/index.html` | `window.HUB_APP` in `kitchen/index.html` | `window.HUB_APP` in `journal/index.html` |
-| Handy-Layout | `training/mobil.css` | `kitchen/mobil.css` | `journal/mobil.css` |
+| | Training | Küche (alt) | Journal | Küche neu |
+|---|---|---|---|---|
+| Adresse | `/training/` | `/kitchen/` | `/journal/` | `/kueche/` |
+| Hub | `02 Life OS/Training Hub.md` | `02 Life OS/Ernährung/Kitchen Hub.md` | `02 Life OS/Daily Journal.md` | `02 Life OS/Ernährung/Küche.md` (→ `dv.view`) |
+| Welche Dateien | `window.HUB_APP` in `training/index.html` | `window.HUB_APP` in `kitchen/index.html` | `window.HUB_APP` in `journal/index.html` | `window.HUB_APP` in `kueche/index.html` |
+| Handy-Layout | `training/mobil.css` | `kitchen/mobil.css` | `journal/mobil.css` | `kueche/mobil.css` |
 
 Gemeinsam: `app.js`, `basis.css` (Seite, Statusleiste, Einrichten, Leser), `sw.js` (eine Hülle für alle), `vendor/`,
 `index.html` (Übersicht mit allen Apps). **Kopfknöpfe** (✕ ‹ ⌄ ✓ in Blatt- und Laufköpfen) sind in beiden Apps 40 px mit Zeichen 20 px, Form über `--kopf-r` in `basis.css` (abgerundet, seit 13.10.). **Blätter wegwischen** (`app.js`, Abschnitt „Blätter: wegwischen mit der ganzen Fläche“, seit `apps-v39`): an der ganzen Fläche von `#tr-dlg` (ohne `.lauf`), `#ml-prep-inner` und seit `apps-v43` dem Leser `#leser .le-blatt` (Rezept-Ansicht, Kochlauf; Wischen = ✕, der Kochlauf pausiert nur; der Leser trägt ebenfalls `.lauf`, ausgenommen ist deshalb ausdrücklich nur `#tr-dlg.lauf`), sobald der scrollbare Bereich unter dem Finger oben steht; sonst scrollt er. Solange ein Blatt offen ist, wird jedes `touchmove` am Hintergrund und am Scrollende im Blatt verhindert. Nach einem Zug wird der folgende Klick geschluckt, **vor dem eigenen Schließ-Klick wird die Sperre aufgehoben** (`apps-v40`: sonst schluckte sie das Schließen, das Blatt sprang zurück). **Entschieden wird beim ersten `touchmove`** (`apps-v41`): Safari legt dort fest, ob es scrollt, ein späterer Eingriff greift nicht mehr. Ohne scrollbaren Bereich unter dem Finger wird jede Bewegung im Blatt verhindert. Eingabefelder sind nur ausgenommen, solange in ihnen getippt wird (fokussiert), sonst sind sie Fläche. Klicks werden nur nach einem Zug über 10 px geschluckt. **Schließen nach Tempo beim Loslassen** (`apps-v42`, wie iOS): Tempo über die letzten 100 ms (`g.spur`), Pause vor dem Loslassen = 0. Zu bei > 0,5 px/ms nach unten (ab 20 px) oder über die halbe Blatthöhe; nach oben (< −0,1) nie. Prüfen mit nachgestellter Uhr (`Date.now` überschreiben), ein Hintergrund-Tab bremst echte Timer auf 1 s. Beim Prüfen mit echtem Zeitablauf ziehen (Pausen zwischen den Ereignissen), ein Zug in einem Rutsch verdeckte den Fehler. Ein neues Blatt bekommt das, wenn es in `BLATT` eingetragen wird. Mit nachgestellten Touch-Ereignissen in Chrome prüfbar (`new Touch`, `new TouchEvent`). Eine neue App = ein neuer Ordner mit `index.html`, `mobil.css`, Manifest, Symbolen
 und ein Eintrag in `HUELLE` und in der Übersicht.
-Der Schlüssel (`tr-konf`) gilt für beide, alles andere im Speicher trägt das Kürzel der App (`tr-`, `ki-`).
+Der Schlüssel (`tr-konf`) gilt für beide, alles andere im Speicher trägt das Kürzel der App (`tr-`, `ki-`, `jo-`, `ku-`).
 
 ## Gegenstück im Denkraum
 
@@ -25,11 +25,11 @@ Der Schlüssel (`tr-konf`) gilt für beide, alles andere im Speicher trägt das 
   damit er auch hier läuft. (Für den Kitchen Hub nachziehen, sobald die Küche ausgerollt ist.)
 
 **Wie sich die Apps anfühlen sollen** (Schließen und Zurück, Gesten, Tastatur, ein Zeichen je Sache) steht in
-`MindOS/04 Knowledge/MindOS Design-Prinzipien für Apps.md`. Hier steht nur die Technik dahinter.
+`MindOS/05 Stack/MindOS/MindOS Design-Prinzipien für Apps.md`. Hier steht nur die Technik dahinter.
 
 ## Was beim Ändern zählt
 
-- **Werkstatt-Teile markiert der Hub selbst** (seit 14.10., `apps-v54`): Klasse `nur-obsidian`, ausgeblendet von einer Regel in `basis.css`. Die `mobil.css` einer App blendet nur noch fürs Layout aus (Seitenleiste wird Leiste unten, Platz neben der Figur), nie Werkstatt nach Klassennamen. Grundsatz: `MindOS/04 Knowledge/MindOS Design-Prinzipien für Apps.md`.
+- **Werkstatt-Teile markiert der Hub selbst** (seit 14.10., `apps-v54`): Klasse `nur-obsidian`, ausgeblendet von einer Regel in `basis.css`. Die `mobil.css` einer App blendet nur noch fürs Layout aus (Seitenleiste wird Leiste unten, Platz neben der Figur), nie Werkstatt nach Klassennamen. Grundsatz: `MindOS/05 Stack/MindOS/MindOS Design-Prinzipien für Apps.md`.
 - **Benutzt der Hub eine neue Obsidian-Funktion, stürzt die App ab**, bis sie in `shim()` in `app.js`
   nachgebildet ist. Prüfen mit `grep -o "dv\.[a-zA-Z]*\|app\.[a-zA-Z.]*\|require([^)]*)"` auf den Hub.
 - **Das Rad (Wdh × kg , Nachkomma) gehört nur der App** (`radOeffnen` in `app.js`): Es füllt die Felder `.tr-satz .g-w/.g-g`, die der
@@ -153,3 +153,13 @@ eine Zubereitung hat und das Rezept nicht `kind: fertig` ist. Was die Knöpfe tu
 wieder). Fehlt `__kh.blatt` (alter Hub), zeigt der Leser wie vorher „Kochen starten“. In `kitchen/mobil.css` dazu der Fuß und die Reihen bis an den Rand.
 
 Seit `apps-v60` (15.10. abends) steht der Fuß in **einer** Reihe mit einer Höhe: Favorit und Entfernen als Symbol (`.kk-ik`), dann Eintragen und Kochen.
+
+## Küche neu (07.12., `apps-v62`, nicht ausgerollt)
+
+Die neue Küche (`MindOS/05 Stack/MindOS/Küche — Aufbau.md`) als eigene App unter `/kueche/`, Kürzel `ku`. Die alte `kitchen/` bleibt unverändert, bis Justin umsteigt.
+Der Hub ist nur `await dv.view("99 System/Utility/Views/Kueche")`, der Code (`view.js`) steht deshalb in `HUB_APP.dateien`. Welche Dateien die Küche liest: `PFAD` in `mindos-entwuerfe/kueche-bau/daten.js`.
+**Dafür kam in `shim()` dazu** (die anderen Apps merken davon nichts): `dv.view(pfad, input)` (`<pfad>.js` oder `<pfad>/view.js` + `view.css` aus den geladenen Dateien, ausgeführt mit `dv, input, app, require`), `dv.el(tag, text, { cls, attr, container })`, `vault.createFolder` (tut nichts, der Ordner entsteht mit der ersten Datei), `metadataCache.getFirstLinkpathDest`, `file.ctime`/`mtime`. **Nur mit `HUB_APP.nummeriert`:** `file.lists` auch mit nummerierten Einträgen („1. Schritt“, sonst fehlt die Zubereitung) und `parent` wie Dataview.
+**Rahmen:** `hoehe()` der Küche findet hier keinen Obsidian-Tab. `kueche/mobil.css` stellt `#hub` fest auf `--app-h` (die Seite scrollt nie, nur `.scroll` im Rahmen), bei offener Tastatur auf `--vv-h`/`--vv-o` (Leiste und feste Knöpfe weg). Abstände oben und unten aus `--sa-o`/`--sa-u`, Leiste `--kue-lh`. `APP.wartet` hält den Neuaufbau an, solange die Meldung oben steht.
+**Grenzen:** Umbenennen eines Rezepts geht nur am Mac (`renameFile` fehlt, die Küche sagt das selbst). `ctime`/`mtime` kommen aus dem Datum vorn im Dateinamen (GitHub nennt keine Zeiten), sonst 0: Einträge desselben Tags sortieren nach Namen statt nach Anlegen.
+**Geprüft am 07.12.** im Testserver (Chrome, 390 px, Sicherheitsabstände nachgestellt): vier Reiter, Rezept, Kochlauf bis „Eintragen“, Blatt bei nachgestellter Tastatur. Gegen eine Teilkopie geschrieben: ✓ gegessen, Einplanen, Entfernen, Kochlauf eintragen, Festhalten mit Text und Foto, Einkauf abhaken/zurücknehmen (`Einkauf.md` neu angelegt), Nachkochen (neuer Ordner). **Ungeprüft, nur am iPhone:** Safe Areas und Tastatur in echt, Foto aus Kamera/Mediathek (HEIC), `navigator.clipboard`, Ziehen zum Umsortieren mit dem Finger.
+`werkzeug/schreibtest.mjs` hat seit 07.12. ein `matchMedia` in der Attrappe (seit `apps-v58` brach der Test beim Laden ab).

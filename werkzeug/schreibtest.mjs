@@ -36,11 +36,12 @@ const el = () => ({ addEventListener(){}, replaceChildren(){}, appendChild(){}, 
 const document = { getElementById: el, createElement: el, addEventListener(){} };
 const window = { addEventListener(){} }; const location = { hostname:'localhost', search:'' };
 const navigator = {}; class MutationObserver { observe(){} } class ResizeObserver { observe(){} unobserve(){} }
+const matchMedia = () => ({ matches:false });   // seit apps-v58 fragt app.js beim Laden nach (hover: none)
 const HUB = '02 Life OS/Training Hub.md', ZC = '02 Life OS/Ernährung/Zutaten Check.md', KD = '02 Life OS/Körperdaten.md';
 setze(HUB, '```dataviewjs\n```\n'); setze(ZC, '---\nx: 1\n---\n- Skyr :: fehlt :: 2026-10-09\n- Eier :: fehlt :: 2026-10-09\n'); setze(KD, '# K\n- a\n');
-const A = new Function('fetch','localStorage','document','window','location','navigator','MutationObserver','ResizeObserver','moment',
+const A = new Function('fetch','localStorage','document','window','location','navigator','MutationObserver','ResizeObserver','moment','matchMedia',
   code + '\n;return { shim, laden, warteschlangeAbarbeiten, zusammensetzen, get dateien(){ return dateien; }, K_WARTE, K_NICHT, K_CACHE, lies, merke, aktualisieren };')
-  (fetch, localStorage, document, window, location, navigator, MutationObserver, ResizeObserver, () => ({}));
+  (fetch, localStorage, document, window, location, navigator, MutationObserver, ResizeObserver, () => ({}), matchMedia);
 const ok = (b, m) => { console.log((b ? '✓ ' : '✗ ') + m); if (!b) process.exitCode = 1; };
 const warte = ms => new Promise(r => setTimeout(r, ms));
 // Seit 09.10. kehrt ein Tipp sofort zurück und sendet im Hintergrund: Vor jeder Prüfung abwarten.
