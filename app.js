@@ -1201,11 +1201,13 @@ if (konf()) start(); else einrichten();
 (() => {
   // Training: Dialog-Blatt (nicht der Lauf). Küche: das Blatt #ml-prep-inner (Einplanen, Eintrag, Rest, Neues Rezept)
   // und seit 13.10. der Leser (Rezept-Ansicht, Kochlauf: Wischen = ✕, der Kochlauf wird dabei nur pausiert).
-  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt';
+  // Neue Küche (08.12.): ihre Blätter `.kue .blatt` zeichnet der Hub samt Griff selbst; ihr Kochlauf ist ein Vollbild und wischt nicht.
+  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf';
   const sichtbar = el => el && el.getClientRects().length > 0;
   const offenesBlatt = () => {
     const t = document.querySelector('#tr-modal.auf #tr-dlg:not(.lauf)'); if (t && t.firstElementChild) return t;
     const l = document.querySelector('#leser .le-blatt'); if (sichtbar(l)) return l;
+    const n = document.querySelector('.kue .blatt.auf'); if (n) return n;
     const k = document.querySelector('#ml-prep-inner'); return sichtbar(k) ? k : null;
   };
   const griffSetzen = () => {
@@ -1284,7 +1286,7 @@ if (konf()) start(); else einrichten();
     setTimeout(() => { z.d.style.transition = ''; z.d.style.transform = '';
       // Die Klicksperre gilt dem Daumen, nicht diesem Schließen: vorher aufheben, sonst schluckt sie es (13.10.: Blatt sprang zurück).
       klickSperre = 0;
-      (z.d.querySelector('.tr-lkopf [data-zu], .tr-dlgkopf [data-zu], #ml-plan-close, #tg-zu, #ml-rest-close, .kh-x, .le-zu') || z.d.querySelector('[data-zu]'))?.click(); }, 200);
+      (z.d.querySelector('.tr-lkopf [data-zu], .tr-dlgkopf [data-zu], #ml-plan-close, #tg-zu, #ml-rest-close, .kh-x, .le-zu, .kue .blatt > .x') || z.d.querySelector('[data-zu]'))?.click(); }, 200);
   };
   document.addEventListener('touchend', ende);
   document.addEventListener('touchcancel', ende);
