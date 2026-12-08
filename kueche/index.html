@@ -51,26 +51,5 @@ window.HUB_APP = {
 </section>
 <script src="../vendor/moment.min.js"></script>
 <script src="../app.js"></script>
-<!-- VORÜBERGEHEND (08.12.): Messanzeige für die abgeschnittene Leiste am iPhone. Nach der Messung wieder entfernen. -->
-<script>
-(() => {
-  const probe = h => { const d = document.createElement('div'); d.style.cssText = `position:fixed;top:0;left:-9px;width:1px;height:${h};visibility:hidden;pointer-events:none`; document.body.appendChild(d); const v = Math.round(d.getBoundingClientRect().height); d.remove(); return v; };
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:6px;top:calc(env(safe-area-inset-top) + 56px);z-index:99999;pointer-events:none;background:rgba(0,0,0,.85);color:#ffe600;font:600 11px/1.35 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:8px;white-space:pre';
-  const r = el => { if (!el) return '–'; const b = el.getBoundingClientRect(); return `${Math.round(b.top)}…${Math.round(b.bottom)} (h ${Math.round(b.height)})`; };
-  const zeigen = () => { if (!box.isConnected) document.body.appendChild(box); const vv = visualViewport;
-    box.textContent = [`MESSUNG Küche · ${new Date().toLocaleTimeString('de-DE')}`,
-      `standalone ${navigator.standalone} · ios-app ${document.documentElement.classList.contains('ios-app')}`,
-      `screen ${screen.height} · inner ${innerHeight} · vv ${Math.round(vv.height)} / off ${Math.round(vv.offsetTop)}`,
-      `dvh ${probe('100dvh')} · lvh ${probe('100lvh')} · svh ${probe('100svh')} · app-h ${probe('var(--app-h)')}`,
-      `sa-o ${probe('env(safe-area-inset-top)')} · sa-u ${probe('env(safe-area-inset-bottom)')}`,
-      `scrollY ${Math.round(scrollY)} · doc ${document.documentElement.scrollHeight} · body ${document.body.scrollHeight}`,
-      `#hub ${r(document.getElementById('hub'))}`,
-      `.phone ${r(document.querySelector('#hub .kue .phone'))}`,
-      `.leiste ${r(document.querySelector('#hub .kue .leiste'))}`,
-      `.fest ${r(document.querySelector('#hub .kue .fest'))}`].join('\n'); };
-  setInterval(zeigen, 500); addEventListener('scroll', zeigen, { passive:true }); visualViewport.addEventListener('resize', zeigen);
-})();
-</script>
 </body>
 </html>

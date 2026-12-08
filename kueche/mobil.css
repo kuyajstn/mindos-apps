@@ -36,3 +36,6 @@ html.tastatur #hub .kue :is(.leiste, .fest, .parkt) { display:none; }
    zählt nicht), der Bildschirm 812. iOS 26 legt dann unten einen Streifen über die Leiste, der beim Ziehen mitwandert,
    wie beim Journal am 14.10. Deshalb ist die Seite mindestens so hoch wie der Bildschirm. */
 body { min-height:var(--app-h); }
+/* Zoomen mit zwei Fingern (08.12.): touch-action wirkt nur bis zum nächsten Scrollbereich, das pan-x pan-y aus basis.css
+   erreicht den Inhalt darin nicht. Deshalb hier an jedem Scrollbereich der Küche noch einmal. */
+#hub .kue :is(.scroll, .bi, .li, .chips, .reihe, .filter, .tage) { touch-action:pan-x pan-y; }
