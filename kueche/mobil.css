@@ -32,10 +32,7 @@ html.tastatur #hub .kue :is(.leiste, .fest, .parkt) { display:none; }
 /* Meldung oben (Toast) und Schreibfehler unter der Statusleiste */
 #hub .kue .toast { height:calc(var(--sa-o) + 50px); padding-bottom:14px; }
 #hub .kue .kue-fehler { top:calc(var(--sa-o) + 10px); }
-/* Leiste unten ohne Wörter am iPhone (08.12.): derselbe iOS-26-Fehler wie bei der Kopfzeile des Trainings (13.10.).
-   Safari verliert in einer festen Fläche mit backdrop-filter den normal gezeichneten Text, nur Teile mit eigener Ebene
-   bleiben (hier die Symbole, die filter tragen). Deshalb die Unschärfe auf ::before und jeder Knopf auf eigener Ebene. */
-#hub .kue .leiste { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
-#hub .kue .leiste::before { content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:rgba(18,17,15,.92); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
-#hub .kue .leiste > * { transform:translateZ(0); }
+/* Leiste unten ohne Wörter am iPhone (08.12., gemessen): Die Seite selbst war beim Start nur 762 hoch (#hub ist fixed und
+   zählt nicht), der Bildschirm 812. iOS 26 legt dann unten einen Streifen über die Leiste, der beim Ziehen mitwandert,
+   wie beim Journal am 14.10. Deshalb ist die Seite mindestens so hoch wie der Bildschirm. */
+body { min-height:var(--app-h); }
