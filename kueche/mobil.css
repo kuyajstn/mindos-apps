@@ -19,7 +19,7 @@ html.tastatur #hub .kue :is(.leiste, .fest, .parkt) { display:none; }
 #hub .kue .phone { width:100% !important; max-width:none; height:100% !important; margin:0; border:0; border-radius:0; box-shadow:none;
   /* Höhe der Leiste unten: 84 px wie im Entwurf bei 34 px Home-Balken */
   --kue-lh:calc(60px + max(var(--sa-u) - 10px, 8px)); }
-#hub .kue .scroll { padding-top:calc(var(--sa-o) + 12px); padding-bottom:calc(var(--kue-lh) + 106px); }
+#hub .kue .scroll { padding-top:calc(var(--sa-o) + 70px); padding-bottom:calc(var(--kue-lh) + 106px); }
 #hub .kue .phone.mitlauf .scroll { padding-bottom:calc(var(--kue-lh) + 176px); }
 #hub .kue .leiste { height:var(--kue-lh); }
 #hub .kue .fest { bottom:calc(var(--kue-lh) + 12px); }
@@ -39,3 +39,8 @@ body { min-height:var(--app-h); }
 /* Zoomen mit zwei Fingern (08.12.): touch-action wirkt nur bis zum nächsten Scrollbereich, das pan-x pan-y aus basis.css
    erreicht den Inhalt darin nicht. Deshalb hier an jedem Scrollbereich der Küche noch einmal. */
 #hub .kue :is(.scroll, .bi, .li, .chips, .reihe, .filter, .tage) { touch-action:pan-x pan-y; }
+
+/* Kopfzeile fest (Justin, 09.12.: rutschte beim Scrollen unter Uhrzeit und Akku). Am iPhone fixed statt sticky, Kinder mit translateZ,
+   keine Unschärfe auf der Zeile: AGENTS.md „Safari-Eigenheiten“. Feste Höhe (eine Zeile in jedem Reiter), deshalb nichts zu messen. */
+#hub .kue .scroll > .kopf { position:fixed; top:0; left:0; right:0; z-index:30; margin:0; min-height:0; height:calc(var(--sa-o) + 62px); padding:calc(var(--sa-o) + 10px) 16px 8px; background:var(--bg); }
+#hub .kue .scroll > .kopf > * { transform:translateZ(0); }
