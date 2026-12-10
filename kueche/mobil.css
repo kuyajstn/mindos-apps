@@ -14,6 +14,10 @@ html, body { background:#0A0908; }
 /* Tastatur offen (app.js setzt .tastatur, --vv-h, --vv-o): Der Rahmen füllt nur den sichtbaren Teil,
    Blätter (unten im Rahmen) sitzen damit über der Tastatur. Leiste und feste Knöpfe machen Platz. */
 html.tastatur #hub { top:var(--vv-o); height:var(--vv-h); }
+/* app.js hält beim Fokus eines Felds die Höhe von #hub als min-height fest (für Apps, deren Seite scrollt). Am iPhone kommt der
+   Fokus vor der Tastatur, die Küche blieb damit bildschirmhoch und Felder unten im Blatt lagen hinter der Tastatur (Justin, 10.12.).
+   Die Küche scrollt nie als Seite, sie braucht das nicht. */
+#hub { min-height:0 !important; }
 html.tastatur #hub .kue :is(.leiste, .fest, .parkt) { display:none; }
 
 #hub .kue .phone { width:100% !important; max-width:none; height:100% !important; margin:0; border:0; border-radius:0; box-shadow:none;
