@@ -68,8 +68,11 @@ body.le-offen { overflow:hidden; }
 html.ios-app { --app-h:min(100lvh, calc(100dvh + env(safe-area-inset-top))); }
 /* VORÜBERGEHEND, Messung Schleier oben (13.12., iOS 26 legt in Startbildschirm-Apps unter der Statusleiste eine Unschärfe
    von etwa 38 pt über die Seite). Langes Drücken oben wechselt A (wie bisher) → B (alles 30 px tiefer, aus der Unschärfe)
-   → C (Kopfzeile deckend, ohne translateZ). app.js, Abschnitt „Kopf-Test“. Nach Justins Ergebnis entfernen. */
+   → C (Kopfzeile deckend, ohne translateZ). B half (Justin 13.12.), jetzt gesucht: wie wenig reicht (D 20 px, E 12 px).
+   app.js, Abschnitt „Kopf-Test“. Nach Justins Ergebnis entfernen. */
 html.kopf-b { --sa-o:calc(env(safe-area-inset-top) + 30px); }
+html.kopf-d { --sa-o:calc(env(safe-area-inset-top) + 20px); }
+html.kopf-e { --sa-o:calc(env(safe-area-inset-top) + 12px); }
 html.kopf-c #hub :is(.tr-top, .ht-kopf, .kt-top)::before { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 html.kopf-c #hub .tr-top::before { background:#0c0c0f !important; }
 html.kopf-c #hub :is(.ht-kopf, .kt-top)::before { background:#0a0908 !important; }

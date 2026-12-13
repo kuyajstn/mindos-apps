@@ -31,7 +31,7 @@ if (navigator.standalone) document.documentElement.classList.add('ios-app');
 // Kopf-Test (VORÜBERGEHEND, 13.12.): Varianten gegen den Schleier oben, basis.css. Gilt für alle Apps (ein Schlüssel).
 // Langes Drücken (0,8 s) im oberen Rand wechselt die Variante und lädt neu; ein Schild in der Mitte nennt sie.
 (() => {
-  const V = ['a', 'b', 'c'], html = document.documentElement;
+  const V = ['a', 'b', 'd', 'e'], html = document.documentElement;
   const jetzt = V.includes(localStorage.getItem('kopf-test')) ? localStorage.getItem('kopf-test') : 'a';
   html.classList.add('kopf-' + jetzt);
   const schild = t => { const s = document.createElement('div'); s.id = 'kopf-test'; s.textContent = t; document.body.appendChild(s); setTimeout(() => s.remove(), 2500); };
