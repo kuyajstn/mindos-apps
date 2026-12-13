@@ -28,6 +28,22 @@ const ORDNER  = APP.ordner;
 const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 // Startbildschirm-App am iPhone: --app-h statt 100dvh (basis.css, iOS-26-Fehler mit zu kurzer Seite beim Start).
 if (navigator.standalone) document.documentElement.classList.add('ios-app');
+// Kopf-Test (VORÜBERGEHEND, 13.12.): Varianten gegen den Schleier oben, basis.css. Gilt für alle Apps (ein Schlüssel).
+// Langes Drücken (0,8 s) im oberen Rand wechselt die Variante und lädt neu; ein Schild in der Mitte nennt sie.
+(() => {
+  const V = ['a', 'b', 'c'], html = document.documentElement;
+  const jetzt = V.includes(localStorage.getItem('kopf-test')) ? localStorage.getItem('kopf-test') : 'a';
+  html.classList.add('kopf-' + jetzt);
+  const schild = t => { const s = document.createElement('div'); s.id = 'kopf-test'; s.textContent = t; document.body.appendChild(s); setTimeout(() => s.remove(), 2500); };
+  if (localStorage.getItem('kopf-test-neu')) { localStorage.removeItem('kopf-test-neu'); const z = () => schild('Kopf ' + jetzt.toUpperCase());
+    document.readyState === 'loading' ? addEventListener('DOMContentLoaded', z) : z(); }
+  let uhr = null;
+  addEventListener('touchstart', e => { const t = e.touches[0]; if (e.touches.length !== 1 || t.clientY > 130) return;
+    uhr = setTimeout(() => { const n = V[(V.indexOf(jetzt) + 1) % V.length];
+      localStorage.setItem('kopf-test', n); localStorage.setItem('kopf-test-neu', '1'); location.reload(); }, 800); }, { passive:true });
+  const weg = () => { clearTimeout(uhr); uhr = null; };
+  addEventListener('touchmove', weg, { passive:true }); addEventListener('touchend', weg); addEventListener('touchcancel', weg);
+})();
 const API = DEV ? '/gh' : 'https://api.github.com';
 // Der Schlüssel (tr-konf) gilt für alle Apps, der Rest ist je App getrennt.
 const K_KONF = 'tr-konf', K_CACHE = `${APP.praefix}-cache`, K_WARTE = `${APP.praefix}-warte`,

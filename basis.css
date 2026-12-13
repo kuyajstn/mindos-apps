@@ -66,6 +66,16 @@ body.le-offen { overflow:hidden; }
    Deshalb hängt nichts mehr an bottom:0: Leisten und Blätter stehen von oben, mit dieser Höhe. app.js setzt ios-app. */
 :root { --app-h:100dvh; }
 html.ios-app { --app-h:min(100lvh, calc(100dvh + env(safe-area-inset-top))); }
+/* VORÜBERGEHEND, Messung Schleier oben (13.12., iOS 26 legt in Startbildschirm-Apps unter der Statusleiste eine Unschärfe
+   von etwa 38 pt über die Seite). Langes Drücken oben wechselt A (wie bisher) → B (alles 30 px tiefer, aus der Unschärfe)
+   → C (Kopfzeile deckend, ohne translateZ). app.js, Abschnitt „Kopf-Test“. Nach Justins Ergebnis entfernen. */
+html.kopf-b { --sa-o:calc(env(safe-area-inset-top) + 30px); }
+html.kopf-c #hub :is(.tr-top, .ht-kopf, .kt-top)::before { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+html.kopf-c #hub .tr-top::before { background:#0c0c0f !important; }
+html.kopf-c #hub :is(.ht-kopf, .kt-top)::before { background:#0a0908 !important; }
+html.kopf-c #hub :is(.tr-top, .ht-kopf, .kt-top) > *, html.kopf-c #hub .kue .scroll > .kopf > * { transform:none !important; }
+#kopf-test { position:fixed; z-index:99; left:50%; top:45%; transform:translateX(-50%); padding:10px 18px; border-radius:999px;
+  background:#fff; color:#000; font:700 17px -apple-system,sans-serif; pointer-events:none; }
 .le-zu { flex:none; width:40px; height:40px; display:grid; place-items:center; padding:0; border-radius:var(--kopf-r); border:0; background:#26231f; color:#b0a79c; font:600 15px -apple-system,sans-serif; position:relative; }
 .le-zu svg { width:20px; height:20px; }
 .le-zu::after { content:''; position:absolute; inset:-5px; }
