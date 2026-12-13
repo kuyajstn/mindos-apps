@@ -11,6 +11,10 @@ body { font:15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif; -webkit-tap-h
 /* Kein Zoomen wie in einer echten App (13.10.): Zwei-Finger- und Doppeltipp-Zoom aus, Scrollen bleibt.
    iOS ignoriert user-scalable=no im Viewport, deshalb zusätzlich touch-action und gesturestart in app.js. */
 html { touch-action:pan-x pan-y; }
+/* Kein Nachfedern der ganzen Seite (13.12., gemessen am iPhone mit der Messanzeige): Nach einem Wisch auf einer Seite ohne
+   Scrollweg stand die Seite bei −36 px und schwang zurück; solange sie schwang, schluckte iOS jeden Tipp (kein click, auch
+   nicht auf der Leiste). overscroll-behavior am body reicht nicht, Safari liest es für die Seite am html. */
+html { overscroll-behavior:none; }
 /* Kein Markieren wie in einer echten App (13.10.): Langes Drücken wählte Titel und Zahlen aus („Kopieren · Nachschlagen“).
    Eingabefelder bleiben markierbar, dort braucht man Auswählen und Einfügen. */
 html { -webkit-user-select:none; user-select:none; }
