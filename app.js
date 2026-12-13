@@ -1292,7 +1292,47 @@ if (konf()) start(); else einrichten();
   document.addEventListener('touchend', ende);
   document.addEventListener('touchcancel', ende);
   // Wer ein Blatt gezogen hat, hat keinen Knopf darauf gemeint.
-  document.addEventListener('click', e => { if (Date.now() - klickSperre < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('click', e => { if (Date.now() - klickSperre < 400) { e.preventDefault(); e.stopPropagation(); window.__mess?.('✋ Klick geschluckt (Blatt-Sperre)'); } }, true);
+  window.__blattOffen = () => !!offenesBlatt();   // für die Messanzeige
+})();
+
+// ── Messanzeige (VORÜBERGEHEND, 13.12.): Tipps gehen nach Wischen eine Weile nicht (Justin) ──
+// Langes Drücken (0,8 s) oben schaltet sie an und aus, gilt für alle Apps. Sie fängt keine Berührung ab (pointer-events:none).
+// Zeigt je Geste: Finger, Bewegungen, wie viele davon verhindert wurden, touchcancel (iOS übernimmt), Scrollen von Seite und
+// Bereichen, Klicks samt Ziel, und „Tipp ohne Klick“, wenn auf einen Tipp kein click folgt (dann hat iOS ihn geschluckt).
+(() => {
+  const K = 'messen';
+  let an = localStorage.getItem(K) === '1', box = null, zeilen = [], t0 = Date.now(), geste = null, warte = null, lzt = {};
+  const ziel = el => { if (!el || !el.tagName) return '?'; const c = (el.className && typeof el.className === 'string') ? '.' + el.className.trim().split(/\s+/)[0] : '';
+    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + c; };
+  const kopf = () => `seite y ${Math.round(scrollY)} · vv ${Math.round(visualViewport?.offsetTop || 0)}/${Math.round(visualViewport?.height || 0)} · inner ${innerHeight} · blatt ${window.__blattOffen?.() ? 'offen' : 'zu'}`;
+  const malen = () => { if (!an) return; if (!box) { box = document.createElement('div'); box.id = 'messanzeige';
+      box.style.cssText = 'position:fixed;z-index:99999;left:6px;right:6px;top:38%;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.82);color:#9f9;font:11px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre-wrap;word-break:break-all';
+      document.body.appendChild(box); }
+    box.textContent = kopf() + '\n' + zeilen.join('\n'); };
+  const log = t => { if (!an) return; zeilen.push(((Date.now() - t0) / 1000).toFixed(2).padStart(6) + ' ' + t); if (zeilen.length > 16) zeilen.shift(); malen(); };
+  window.__mess = log;
+  const schalten = () => { an = !an; localStorage.setItem(K, an ? '1' : '0'); if (!an) { box?.remove(); box = null; zeilen = []; } else { t0 = Date.now(); log('Messanzeige an'); } };
+  let uhr = null;
+  addEventListener('touchstart', e => { const t = e.touches[0];
+    if (e.touches.length === 1 && t.clientY < 130) uhr = setTimeout(schalten, 800);
+    if (!an) return;
+    if (warte) { clearTimeout(warte); warte = null; }
+    geste = { n:e.touches.length, x:t.clientX, y:t.clientY, mv:0, weg:0, dmax:0, ziel:ziel(e.target), t:Date.now() };
+    log(`▼ ${e.touches.length}F ${geste.ziel} y${Math.round(t.clientY)}`); }, { passive:true });
+  addEventListener('touchmove', e => { clearTimeout(uhr); if (!an || !geste) return; const t = e.touches[0];
+    geste.mv++; if (e.defaultPrevented) geste.weg++; geste.n = Math.max(geste.n, e.touches.length);
+    geste.dmax = Math.max(geste.dmax, Math.hypot(t.clientX - geste.x, t.clientY - geste.y)); }, { passive:true });
+  addEventListener('touchend', e => { clearTimeout(uhr); if (!an || !geste) return; if (e.touches.length) return;
+    const g = geste; geste = null; log(`▲ ${g.n}F ${Date.now() - g.t}ms weg ${Math.round(g.dmax)}px moves ${g.mv} verhindert ${g.weg}`);
+    if (g.dmax < 10 && g.n === 1) warte = setTimeout(() => { warte = null; log('⚠ Tipp ohne Klick'); }, 500); }, { passive:true });
+  addEventListener('touchcancel', () => { clearTimeout(uhr); if (!an) return; log(`✕ touchcancel (iOS übernimmt)${geste ? ' nach ' + geste.mv + ' moves' : ''}`); geste = null; }, { passive:true });
+  addEventListener('click', e => { if (!an) return; if (warte) { clearTimeout(warte); warte = null; } log(`● click ${ziel(e.target)}`); }, true);
+  addEventListener('scroll', e => { if (!an) return; const el = e.target === document ? null : e.target, k = el ? ziel(el) : 'SEITE';
+    const jetzt = Date.now(); if (jetzt - (lzt[k] || 0) < 250) { malen(); return; } lzt[k] = jetzt;
+    log(`↕ ${k} ${Math.round(el ? el.scrollTop : scrollY)}`); }, true);
+  addEventListener('gesturestart', () => log('✌ gesturestart'), true);
+  if (an) document.readyState === 'loading' ? addEventListener('DOMContentLoaded', () => log('Messanzeige an')) : log('Messanzeige an');
 })();
 
 // ── Kein Hover am iPhone (15.10.) ───────────────────────────────
