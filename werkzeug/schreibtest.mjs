@@ -40,15 +40,15 @@ const matchMedia = () => ({ matches:false });   // seit apps-v58 fragt app.js be
 const HUB = '02 Life OS/Training Hub.md', ZC = '02 Life OS/Ernährung/Zutaten Check.md', KD = '02 Life OS/Körperdaten.md';
 setze(HUB, '```dataviewjs\n```\n'); setze(ZC, '---\nx: 1\n---\n- Skyr :: fehlt :: 2026-10-09\n- Eier :: fehlt :: 2026-10-09\n'); setze(KD, '# K\n- a\n');
 const A = new Function('fetch','localStorage','document','window','location','navigator','MutationObserver','ResizeObserver','moment','matchMedia',
-  code + '\n;return { shim, laden, warteschlangeAbarbeiten, zusammensetzen, get dateien(){ return dateien; }, K_WARTE, K_NICHT, K_CACHE, lies, merke, aktualisieren };')
+  code + '\n;return { shim, laden, warteschlangeAbarbeiten, zusammensetzen, get dateien(){ return dateien; }, K_WARTE, K_NICHT, K_CACHE, lies, merke, aktualisieren, standLies, standMerke };')
   (fetch, localStorage, document, window, location, navigator, MutationObserver, ResizeObserver, () => ({}), matchMedia);
 const ok = (b, m) => { console.log((b ? '✓ ' : '✗ ') + m); if (!b) process.exitCode = 1; };
 const warte = ms => new Promise(r => setTimeout(r, ms));
 // Seit 09.10. kehrt ein Tipp sofort zurück und sendet im Hintergrund: Vor jeder Prüfung abwarten.
 const fertig = async () => { await warte(1); await A.warteschlangeAbarbeiten(); await warte(20); };
-await warte(50); await A.aktualisieren(); A.merke(A.K_CACHE, A.lies(A.K_CACHE)); 
+await warte(50); await A.aktualisieren(); A.standMerke(A.standLies()); 
 // Zutaten Check ist nicht in DATEIEN — für den Test in den Cache holen
-const holen = async () => { const c = A.lies(A.K_CACHE); c[ZC] = { ...gh[ZC] }; c[KD] = { ...gh[KD] }; A.merke(A.K_CACHE, c); A.zusammensetzen(); };
+const holen = async () => { const c = A.standLies(); c[ZC] = { ...gh[ZC] }; c[KD] = { ...gh[KD] }; A.standMerke(c); A.zusammensetzen(); };
 await holen();
 const { app } = A.shim(el());
 const f = app.vault.getAbstractFileByPath(ZC);
@@ -119,7 +119,7 @@ ok(!A.lies(A.K_WARTE).length, '8 und blockiert die Schlange nicht');
 const R = '02 Life OS/Ernährung/Meal Library/Skyr.md', DN = '02 Life OS/Daily Journal/2026-10-09.md';
 setze(R, '---\ndomain: body\ntype: recipe\nfavorite: false\nrecipe: "Skyr, Beeren"\ntags:\n  - a\n  - b\nbanner: x.jpg\n---\n# Skyr\n');
 setze(DN, '---\ntype: journal\nsport: true\n---\nText\n');
-await A.laden(); await holen(); { const c = A.lies(A.K_CACHE); c[R] = { ...gh[R] }; c[DN] = { ...gh[DN] }; A.merke(A.K_CACHE, c); A.zusammensetzen(); }
+await A.laden(); await holen(); { const c = A.standLies(); c[R] = { ...gh[R] }; c[DN] = { ...gh[DN] }; A.standMerke(c); A.zusammensetzen(); }
 const { app: app3 } = A.shim(el());
 await app3.fileManager.processFrontMatter(app3.vault.getAbstractFileByPath(R), fm => { fm.favorite = true; }); await fertig();
 ok(gh[R].text === '---\ndomain: body\ntype: recipe\nfavorite: true\nrecipe: "Skyr, Beeren"\ntags:\n  - a\n  - b\nbanner: x.jpg\n---\n# Skyr\n', '9 Favorit: nur diese Zeile geändert, Rest Byte für Byte gleich');
@@ -137,7 +137,7 @@ ok(f10b && /am Mac/.test(f10b.message), '10 Verschachteltes im Frontmatter wird 
 // 10b Habit pausieren und wieder aufnehmen (habits_archiviert in Habits.md)
 const HA = '02 Life OS/Habits.md';
 setze(HA, '---\ntype: liste\nhabits:\n  - sport\n  - vision\nhabits_archiviert:\n  - kein_nikotin\nhabits_ab:\n  meditate: 06:00\n---\nText\n');
-{ const c = A.lies(A.K_CACHE); c[HA] = { ...gh[HA] }; A.merke(A.K_CACHE, c); A.zusammensetzen(); }
+{ const c = A.standLies(); c[HA] = { ...gh[HA] }; A.standMerke(c); A.zusammensetzen(); }
 const { app: app5b } = A.shim(el());
 await app5b.fileManager.processFrontMatter(app5b.vault.getAbstractFileByPath(HA), fm => { fm.habits_archiviert = [...fm.habits_archiviert, 'vision']; }); await fertig();
 ok(gh[HA].text === '---\ntype: liste\nhabits:\n  - sport\n  - vision\nhabits_archiviert:\n  - kein_nikotin\n  - vision\nhabits_ab:\n  meditate: 06:00\n---\nText\n', '10b Habit pausiert, Rest Byte für Byte gleich');
@@ -147,12 +147,12 @@ ok(gh[HA].text.includes('\nhabits_archiviert: []\nhabits_ab:\n  meditate: 06:00\
 // 11 Löschen: online, mit Konflikt, offline angelegt und gelöscht
 const MP = '02 Life OS/Ernährung/Meal Plan/2026-10-09 Skyr.md';
 setze(MP, '---\ntype: mealplan\ndone: false\n---\n');
-{ const c = A.lies(A.K_CACHE); c[MP] = { ...gh[MP] }; A.merke(A.K_CACHE, c); A.zusammensetzen(); }
+{ const c = A.standLies(); c[MP] = { ...gh[MP] }; A.standMerke(c); A.zusammensetzen(); }
 const { app: app6 } = A.shim(el());
 await app6.vault.trash(app6.vault.getAbstractFileByPath(MP), true); await fertig();
 ok(!gh[MP] && !A.dateien[MP], '11 Löschen kommt an und ist sofort weg');
 setze(MP, '---\ntype: mealplan\ndone: false\n---\n');
-{ const c = A.lies(A.K_CACHE); c[MP] = { ...gh[MP] }; A.merke(A.K_CACHE, c); A.zusammensetzen(); }
+{ const c = A.standLies(); c[MP] = { ...gh[MP] }; A.standMerke(c); A.zusammensetzen(); }
 macSchreibt(MP, '---\ntype: mealplan\ndone: true\n---\n');
 let f11 = null; const { app: app7 } = A.shim(el());
 try { await app7.fileManager.trashFile(app7.vault.getAbstractFileByPath(MP)); } catch (e) { f11 = e; }
@@ -169,7 +169,7 @@ ok(!gh[NEU] && !A.lies(A.K_WARTE).length && !(A.lies(A.K_NICHT) || []).length, '
 // 12 Überschriften und Listen-Zeilen wie Obsidian (Grundstock in Vorrat.md)
 const VO = '02 Life OS/Ernährung/Vorrat.md';
 setze(VO, '---\ntype: liste\n---\n# Grundstock\n- Salz\n- Öl\n# Bestand\n- Reis\n');
-{ const c = A.lies(A.K_CACHE); c[VO] = { ...gh[VO] }; A.merke(A.K_CACHE, c); A.zusammensetzen(); }
+{ const c = A.standLies(); c[VO] = { ...gh[VO] }; A.standMerke(c); A.zusammensetzen(); }
 const { app: app9, dv } = A.shim(el());
 const h = app9.metadataCache.getFileCache(app9.vault.getAbstractFileByPath(VO)).headings;
 const li = dv.page(VO).file.lists.values;

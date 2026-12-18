@@ -1,6 +1,6 @@
 // Hülle der App offline verfügbar halten. Netz zuerst, damit Änderungen sofort
 // ankommen; ohne Netz die zuletzt geladene Fassung. GitHub-Anfragen gehen nie hier durch.
-const V = 'apps-v77';
+const V = 'apps-v78';
 // Eine Hülle für alle Apps: je App ein Ordner (training/, kitchen/, journal/, kueche/, steps/), gemeinsam app.js und basis.css.
 const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/moment.min.js',
                 './training/', './training/index.html', './training/mobil.css', './training/manifest.webmanifest',
@@ -15,7 +15,8 @@ const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/momen
                 './steps/icon-180.png', './steps/icon-192.png', './steps/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(HUELLE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))));
+  // Nur alte Hüllen (apps-…) weg. Stand und Bilder der Apps (<kürzel>-daten, <kürzel>-bilder) bleiben, sonst wären sie nach jedem Update leer.
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('apps-') && k !== V).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {

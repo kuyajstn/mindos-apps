@@ -105,8 +105,30 @@ const dateiText = j => j.encoding === 'base64' ? ausB64(j.content) : String(j.co
 // Der Cache hält NUR den Stand von GitHub. Wartende Einträge werden bei jedem
 // Aufbau darübergelegt, damit sie sofort zu sehen sind, auch ohne Netz.
 let dateien = {};
+// Wo der Stand liegt (18.12.): bis apps-v77 im localStorage. Den teilen sich alle Apps einer Adresse, Safari erlaubt rund 5 MB,
+// und Text mit Umlauten zählt doppelt. Mit Steps riss die Grenze: Das Speichern scheiterte, die App hielt das für „offline“
+// und fand ihren Hub nicht. Seitdem im Cache-Speicher des Browsers (wie die Bilder, viel größer), gespiegelt in `standMem`,
+// weil Lesen synchron sein muss. Was noch im localStorage lag, zieht beim ersten Start um und gibt dort Platz frei.
+const K_DATEN = `${APP.praefix}-daten`, STAND_URL = `./stand/${APP.praefix}.json`;
+let standMem = null, standKette = Promise.resolve();
+const standLies = () => standMem;
+async function standSichern(v) {
+  if (!('caches' in window)) return merke(K_CACHE, v);
+  await (await caches.open(K_DATEN)).put(STAND_URL, new Response(JSON.stringify(v), { headers:{ 'Content-Type':'application/json' } }));
+}
+function standMerke(v) {
+  standMem = v;
+  standKette = standKette.then(() => standSichern(v)).catch(e => console.warn('Stand nicht gesichert', e));
+}
+async function standLaden() {
+  try { if ('caches' in window) { const r = await (await caches.open(K_DATEN)).match(STAND_URL); if (r) standMem = await r.json(); } }
+  catch (e) { console.warn('Stand nicht gelesen', e); }
+  const alt = lies(K_CACHE);
+  if (alt && !standMem) standMem = alt;
+  if (alt && 'caches' in window) { try { await standSichern(standMem); localStorage.removeItem(K_CACHE); } catch (e) { console.warn('Umzug', e); } }
+}
 function zusammensetzen() {
-  const basis = lies(K_CACHE) || {};
+  const basis = standLies() || {};
   const d = Object.fromEntries(Object.entries(basis).map(([p, v]) => [p, { ...v }]));
   for (const op of lies(K_WARTE) || []) {
     if (op.art === 'neu' && !d[op.pfad]) d[op.pfad] = { sha:null, text:op.text };
@@ -118,7 +140,7 @@ function zusammensetzen() {
 }
 
 async function aktualisieren() {
-  const alt = lies(K_CACHE) || {}, neu = {};
+  const alt = standLies() || {}, neu = {};
   // Einzeldateien: erst ihre Ordner auflisten (je eine kleine Abfrage, liefert den sha jeder Datei),
   // dann nur holen, was sich geändert hat. Bis 09.10. kamen Hub (324 KB) und BLS (481 KB) bei
   // jedem Öffnen komplett neu.
@@ -142,7 +164,7 @@ async function aktualisieren() {
   }
   const geaendert = JSON.stringify(Object.keys(neu).sort().map(p => [p, neu[p].sha]))
                  !== JSON.stringify(Object.keys(alt).sort().map(p => [p, alt[p].sha]));
-  merke(K_CACHE, neu); merke(K_STAND, Date.now());
+  standMerke(neu); merke(K_STAND, Date.now());
   return geaendert;
 }
 
@@ -215,7 +237,7 @@ class Konflikt extends HttpFehler {
 // Liefert, auf welchem sha die Änderung beruhte (vor) und welchen sie erzeugt hat (nach).
 // `vor` ist nur gesetzt, wenn GitHub genau den Stand hatte, den die App kannte.
 async function senden(op) {
-  const k = konf(), cache = lies(K_CACHE) || {}, bekannt = cache[op.pfad]?.sha ?? null;
+  const k = konf(), cache = standLies() || {}, bekannt = cache[op.pfad]?.sha ?? null;
   let r;
   if (op.art === 'bild') {
     // Foto vom Essen (Kitchen Hub, Stufe 3): schon als Base64 eingereiht, kommt nicht in den
@@ -261,7 +283,7 @@ async function senden(op) {
       } catch (e) { if (!(e instanceof HttpFehler && e.status === 409 && versuch < 2)) throw e; }
     }
   }
-  merke(K_CACHE, cache);
+  standMerke(cache);
   return r;
 }
 
@@ -493,7 +515,7 @@ function shim(root) {
     basename:p.split('/').pop().replace(/\.[^.]+$/, ''), extension:p.split('.').pop() } : null;
   const loeschen = async f => {
     if (!dateien[f.path]) return;
-    await schreiben({ art:'loeschen', pfad:f.path, sha:(lies(K_CACHE) || {})[f.path]?.sha ?? null });
+    await schreiben({ art:'loeschen', pfad:f.path, sha:(standLies() || {})[f.path]?.sha ?? null });
   };
   const dv = {
     pages: src => { const o = String(src).replace(/^"|"$/g, '');
@@ -545,7 +567,7 @@ function shim(root) {
         const basis = (dateien[f.path]?.text ?? '').replace(/\s*$/, '');
         if (text.replace(/\s*$/, '') === basis) return;            // nichts geändert, nichts senden
         if (text.startsWith(basis)) return schreiben({ art:'anhang', pfad:f.path, text:text.slice(basis.length) });
-        await schreiben({ art:'ersetzen', pfad:f.path, text, sha:(lies(K_CACHE) || {})[f.path]?.sha ?? null });
+        await schreiben({ art:'ersetzen', pfad:f.path, text, sha:(standLies() || {})[f.path]?.sha ?? null });
       },
       process: async (f, fn) => { const neu = fn(dateien[f.path]?.text ?? ''); await app.vault.modify(f, neu); return neu; },
       // GitHub kennt keine leeren Ordner: Der Ordner entsteht mit der ersten Datei darin (Küche: Nachkochen/).
@@ -1108,7 +1130,7 @@ hubEl.addEventListener('click', e => {
 
 // ── Statuszeile: nur, wenn es etwas zu sagen gibt ───────────────
 const statusEl = document.getElementById('status');
-let offline = false;
+let offline = false, ladeFehler = '';
 function status() {
   const w = lies(K_WARTE) || [], fehler = w.find(o => o.fehler), nicht = lies(K_NICHT) || [];
   const stand = lies(K_STAND);
@@ -1116,6 +1138,7 @@ function status() {
   const text = nicht.length ? `Nicht übernommen: ${[...new Set(nicht.map(n => dateiName(n.pfad)))].join(', ')} — ${letzter.grund || 'am Mac geändert'}. Tippen zum Ausblenden.`
     : fehler ? `Eintrag hängt: ${fehler.fehler}`
     : w.length && offline ? `${w.length} ${w.length === 1 ? 'Eintrag wartet' : 'Einträge warten'} auf Netz`
+    : offline && ladeFehler ? `Laden fehlgeschlagen: ${ladeFehler}`
     : offline ? `Offline · Stand ${stand ? new Date(stand).toLocaleString('de-DE', { weekday:'short', hour:'2-digit', minute:'2-digit' }) : 'unbekannt'}`
     : '';
   statusEl.textContent = text;
@@ -1157,7 +1180,7 @@ function einrichten(meldung = '') {
 // ── Start ───────────────────────────────────────────────────────
 async function laden() {
   try {
-    offline = false;
+    offline = false; ladeFehler = '';
     const geaendert = await aktualisieren();
     await warteschlangeAbarbeiten();
     zusammensetzen();
@@ -1166,11 +1189,14 @@ async function laden() {
     return geaendert || Object.keys(bilder).length !== n;
   } catch (e) {
     if (e instanceof HttpFehler && e.status === 401) { einrichten('Der Schlüssel ist abgelaufen oder wurde zurückgezogen.'); return false; }
-    offline = true; console.warn(e); return false;
+    // Kein Netz meldet fetch als TypeError, alles andere ist ein echter Fehler und wird genannt (18.12.: „offline“ verdeckte einen vollen Speicher).
+    offline = true; ladeFehler = e instanceof TypeError ? '' : e instanceof HttpFehler ? `GitHub ${e.status} ${e.message}` : (e.name === 'QuotaExceededError' ? 'Speicher voll' : e.message || String(e));
+    console.warn(e); return false;
   } finally { status(); }
 }
 
 async function start() {
+  await standLaden();
   zusammensetzen();
   await bilderBereitlegen(false).catch(() => {});
   if (dateien[HUB]) hubStarten();             // sofort aus dem Cache, auch ohne Netz
