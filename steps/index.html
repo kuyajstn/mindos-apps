@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Steps">
+<title>Steps</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png?v=1">
+<link rel="stylesheet" href="../basis.css">
+<link rel="stylesheet" href="mobil.css">
+<style>:root { --app-a:#9cc0ff; --app-b:#4f7fe8; --app-glow:rgba(79,127,232,.5); --app-knopf:#8ab4ff; }</style>
+<script>
+// Steps am Handy (18.12.). Der Hub ruft nur dv.view auf, der Code ist 99 System/Utility/Views/Steps/view.js,
+// erzeugt aus mindos-entwuerfe/action-hub-supervisor.html (steps-bau/bauen.py). Am Handy zeichnet er die
+// abgespeckte Fassung (steps-bau/handy.js), sobald window.HUB_APP da ist.
+// Logbuch: je Jahr ein Ordner. Vorjahr und laufendes Jahr reichen (Heute, Kalender, Stats bis „Jahr“).
+const J = new Date().getFullYear();
+window.HUB_APP = {
+  name:'Steps', commit:'Steps-App', praefix:'st', sw:'../sw.js',
+  hub:'01 Action/Steps.md',
+  dateien:['99 System/Utility/Views/Steps/view.js', '01 Action/Steps — Reihenfolge.md',
+           '99 System/Utility/Templates/Task.md', '99 System/Utility/Templates/Projekt.md', '99 System/Utility/Templates/Routine.md'],
+  ordner:['01 Action/Projekte', '01 Action/Tasks', '01 Action/Routinen', `01 Action/Logbuch/${J - 1}`, `01 Action/Logbuch/${J}`],
+  // Cover der Vorhaben stehen als [[Name.png]] im Frontmatter: app.js sucht den Namen in diesem Ordner (samt Unterordnern).
+  bildOrdner:'99 System/Attachements',
+  nummeriert:true,
+  // Solange ein Finger eine Zeile zieht, wartet der Neuaufbau nach dem Schreiben (sonst risse er ihm die Zeile weg).
+  wartet:() => !!(window.__steps && window.__steps.hFinger),
+};
+</script>
+</head>
+<body>
+<div id="status"></div>
+<main id="hub"></main>
+<section id="einrichten" hidden>
+  <div class="ein-karte">
+    <span class="ein-av"><svg viewBox="0 0 24 24"><path d="M4 20h5v-5h5v-5h6"/></svg></span>
+    <h1>Steps</h1>
+    <form id="ein-form" autocomplete="off">
+      <label>GitHub-Schlüssel<input name="token" type="password" placeholder="github_pat_…" required></label>
+      <label>Repo<input name="repo" type="text" autocapitalize="off" spellcheck="false"></label>
+      <p id="ein-meldung"></p>
+      <button type="submit">Verbinden</button>
+    </form>
+    <small>Der Schlüssel bleibt nur auf diesem Gerät.</small>
+  </div>
+</section>
+<script src="../vendor/moment.min.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

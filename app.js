@@ -162,6 +162,17 @@ async function bilderBereitlegen(holen) {
   }
   // Was ein Hub fest einbindet (Heftblatt, Schrift des Journals), steht in keinem Frontmatter: APP.bilder.
   for (const p of APP.bilder || []) pfade.add(p);
+  // Bilder als Wikilink ohne Ordner (Steps, 18.12.: cover: "[[Name.png]]" an Vorhaben): nur mit APP.bildOrdner. Der Name wird
+  // in diesem Ordner samt Unterordnern gesucht (bildKarte), sonst bleibt das Bild weg wie in Obsidian bei einem kaputten Link.
+  if (APP.bildOrdner) {
+    const namen = new Set();
+    for (const d of Object.values(dateien)) {
+      const m = d.text.match(/^---\n([\s\S]*?)\n---/);
+      if (m) for (const z of m[1].matchAll(/\[\[([^\]|#]+?\.(?:jpe?g|png|webp|gif|avif))(?:\|[^\]]*)?\]\]/gi)) namen.add(z[1].trim().split('/').pop());
+    }
+    if (namen.size) { const karte = await bildKarte(holen).catch(e => { console.warn('Bildordner', e); return lies(`${APP.praefix}-bildkarte`)?.karte || {}; });
+      for (const n of namen) if (karte[n]) pfade.add(karte[n]); }
+  }
   const speicher = await caches.open(`${APP.praefix}-bilder`);
   await jeweils([...pfade].filter(p => !bilder[p]), 4, async p => {
     const schluessel = `/bild/${pfadUrl(p)}`;
@@ -172,6 +183,22 @@ async function bilderBereitlegen(holen) {
     }
     if (antwort) bilder[p] = URL.createObjectURL(await antwort.blob());
   });
+}
+
+// Name → Pfad aller Bilder in APP.bildOrdner (samt Unterordnern). Gemerkt je Ordner mit seinem sha: Neu aufgelistet wird nur,
+// was sich geändert hat, beim Öffnen ohne Netz gilt die gemerkte Karte.
+async function bildKarte(holen) {
+  const K = `${APP.praefix}-bildkarte`, alt = lies(K) || { ordner:{}, karte:{} };
+  if (!holen) return alt.karte;
+  const neu = { ordner:{}, karte:{} };
+  const gehen = async (o, sha) => {
+    const bekannt = sha && alt.ordner[o]?.sha === sha ? alt.ordner[o] : null;
+    const eintraege = bekannt ? bekannt.e : ((await gh(o)) || []).map(e => ({ n:e.name, p:e.path, d:e.type === 'dir', s:e.sha }));
+    neu.ordner[o] = { sha, e:eintraege };
+    for (const e of eintraege) if (e.d) await gehen(e.p, e.s); else if (BILD.test(e.n) && !neu.karte[e.n]) neu.karte[e.n] = e.p;
+  };
+  await gehen(APP.bildOrdner, null);
+  merke(K, neu); return neu.karte;
 }
 
 // ── Schreiben ───────────────────────────────────────────────────
@@ -380,6 +407,17 @@ function ueberschriften(text) {
   });
   return out;
 }
+// Wikilinks wie metadataCache.getFileCache(f).links (Steps, 18.12.: Reihenfolge = Links unter Überschriften). Ohne Bilder-Einbettungen.
+function verweise(text) {
+  const out = []; let code = false;
+  text.split('\n').forEach((z, i) => {
+    if (/^\s*```/.test(z)) { code = !code; return; }
+    if (code) return;
+    for (const m of z.matchAll(/(!?)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g)) if (!m[1])
+      out.push({ link:m[2].trim(), original:m[0], displayText:m[3] ?? m[2].trim(), position:{ start:{ line:i, col:m.index } } });
+  });
+  return out;
+}
 // Ein Feld im Frontmatter setzen oder entfernen, Zeile für Zeile: Der Rest der Datei bleibt
 // Byte für Byte, wie er war. Neu serialisieren hieße Format-Drift (Anführungszeichen,
 // Listenform), und Drift scheitert in den Hubs still.
@@ -526,7 +564,7 @@ function shim(root) {
       trashFile: loeschen,
     },
     metadataCache: {
-      getFileCache: f => dateien[f?.path] ? { headings:ueberschriften(dateien[f.path].text), frontmatter:frontmatter(dateien[f.path].text).fm } : null,
+      getFileCache: f => dateien[f?.path] ? { headings:ueberschriften(dateien[f.path].text), frontmatter:frontmatter(dateien[f.path].text).fm, links:verweise(dateien[f.path].text) } : null,
       // Link → Datei (Küche: Bildpfade ohne Ordner). Erst der genaue Pfad, dann derselbe Dateiname irgendwo.
       getFirstLinkpathDest: link => {
         const n = String(link || '').split('|')[0].replace(/#.*$/, '').trim(); if (!n) return null;
@@ -932,7 +970,7 @@ const feldZeigen = el => {
 };
 document.addEventListener('focusin', e => {
   const el = e.target;
-  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf')) return;
+  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .steps-ebene .sh-blatt')) return;
   [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms));
 });
 hubEl.addEventListener('focusin', e => { if (textfeld(e.target)) hubEl.style.minHeight = `${hubEl.offsetHeight}px`; });
@@ -1146,7 +1184,7 @@ async function start() {
 // Deshalb einmal kurz nach dem Start neu aufbauen, nur wenn nichts offen ist, das dabei verloren ginge.
 function nachbauen() {
   if (!navigator.standalone) return;
-  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf')
+  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .steps-ebene .sh-blatt.auf')
     || document.activeElement?.matches?.('input, textarea');
   [700, 2000].forEach(ms => setTimeout(() => { if (!offen()) hubStarten(); }, ms));
 }
@@ -1203,12 +1241,14 @@ if (konf()) start(); else einrichten();
   // Training: Dialog-Blatt (nicht der Lauf). Küche: das Blatt #ml-prep-inner (Einplanen, Eintrag, Rest, Neues Rezept)
   // und seit 13.10. der Leser (Rezept-Ansicht, Kochlauf: Wischen = ✕, der Kochlauf wird dabei nur pausiert).
   // Neue Küche (08.12.): ihre Blätter `.kue .blatt` zeichnet der Hub samt Griff selbst; ihr Kochlauf ist ein Vollbild und wischt nicht.
-  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf';
+  // Steps (18.12.): Blätter `.sh-blatt` in der Ebene am body, Griff zeichnet der Hub, geschlossen wird über sein [data-zu].
+  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .steps-ebene .sh-blatt.auf';
   const sichtbar = el => el && el.getClientRects().length > 0;
   const offenesBlatt = () => {
     const t = document.querySelector('#tr-modal.auf #tr-dlg:not(.lauf)'); if (t && t.firstElementChild) return t;
     const l = document.querySelector('#leser .le-blatt'); if (sichtbar(l)) return l;
     const n = document.querySelector('.kue .blatt.auf'); if (n) return n;
+    const st = document.querySelector('.steps-ebene .sh-blatt.auf'); if (st) return st;
     const k = document.querySelector('#ml-prep-inner'); return sichtbar(k) ? k : null;
   };
   const griffSetzen = () => {
