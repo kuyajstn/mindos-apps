@@ -1298,6 +1298,10 @@ if (konf()) start(); else einrichten();
   };
   let g = null, klickSperre = 0;
   document.addEventListener('touchstart', e => {
+    // Das Rad der neuen Küche (#pick) liegt neben dem Blatt, nicht darin, und galt deshalb als Hintergrund: jede Bewegung
+    // wurde verhindert, die Walzen drehten sich nicht (20.12.). Die Walzen scrollen selbst, der Rest des Rads bleibt fest.
+    const rad = e.target.closest('.kue .pick');
+    if (rad) { g = scrollerIn(e.target, rad) ? { modus:'frei' } : { aussen:true }; return; }
     const d = e.target.closest(BLATT);
     // Ausgenommen ist nur der Trainingslauf (Vollbild). Leser und Kochlauf tragen ebenfalls .lauf, sind aber Blätter.
     if (!d || d.matches('#tr-dlg.lauf')) { g = !d && offenesBlatt() ? { aussen:true } : null; return; }
