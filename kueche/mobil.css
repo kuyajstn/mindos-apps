@@ -22,7 +22,9 @@ html.tastatur #hub .kue :is(.leiste, .fest, .parkt) { display:none; }
 
 #hub .kue .phone { width:100% !important; max-width:none; height:100% !important; margin:0; border:0; border-radius:0; box-shadow:none;
   /* Höhe der Leiste unten: 84 px wie im Entwurf bei 34 px Home-Balken */
-  --kue-lh:calc(60px + max(var(--sa-u) - 10px, 8px)); }
+  --kue-lh:calc(60px + max(var(--sa-u) - 10px, 8px));
+  /* höher beginnt kein Blatt: Ende der Unschärfe oben (22.12.) */
+  --bo:calc(var(--sa-o) + 22px); }
 #hub .kue .scroll { padding-top:calc(var(--sa-o) + 70px); padding-bottom:calc(var(--kue-lh) + 106px); }
 #hub .kue .phone.mitlauf .scroll { padding-bottom:calc(var(--kue-lh) + 176px); }
 #hub .kue .leiste { height:var(--kue-lh); }

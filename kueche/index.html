@@ -21,8 +21,11 @@ window.HUB_APP = {
   name:'Küche', commit:'Küche-App', praefix:'ku', sw:'../sw.js',
   hub:'02 Life OS/Ernährung/Küche.md',
   // Einkauf.md gibt es erst nach dem ersten Abhaken: Fehlt sie, bleibt der Einkauf leer, und die Küche legt sie an.
-  dateien:['99 System/Utility/Views/Kueche/view.js',
+  // Seit 25.12. eigene Fassung fürs Handy, Obsidian behält Views/Kueche (Justin: „kein obsidian“). Zurück zur alten: ansicht löschen, Pfad in dateien auf Kueche.
+  ansicht:{ '99 System/Utility/Views/Kueche':'99 System/Utility/Views/Kueche Handy' },
+  dateien:['99 System/Utility/Views/Kueche Handy/view.js',
            '02 Life OS/Ernährung/Ernährungsziele.md', '02 Life OS/Ernährung/Einkauf.md',
+           '02 Life OS/Ernährung/Ordner und Kategorien.md',   // entsteht beim ersten Ordner oder der ersten eigenen Kategorie
            '02 Life OS/Körperdaten.md', '02 Life OS/Körperanalyse Seca.md',
            '99 System/Utility/Views/BLS/bls.json'],   // Lebensmittel (BLS 4.0) für die Zuordnung der Zutaten, nur bei Änderung neu
   // Daily Journal: Pausetage stehen an der Daily Note (pause: true)

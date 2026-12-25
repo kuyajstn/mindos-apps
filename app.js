@@ -533,7 +533,8 @@ function shim(root) {
     // ausgeführt als async Funktion mit dv und input; app und require wie beim Hub-Block selbst.
     // Die Datei muss in HUB_APP.dateien stehen, sonst gibt es hier nichts zu laden.
     view: async (pfad, input) => {
-      const p = String(pfad).replace(/^\/+|\/+$/g, '');
+      const q = String(pfad).replace(/^\/+|\/+$/g, ''), h = APP.ansicht?.[q],
+        p = h && dateien[`${h}/view.js`] ? h : q;   // ansicht: eigene Fassung fürs Handy (Küche, 25.12.); beim ersten Start nach dem Update liegt sie noch nicht im Speicher, dann kurz die alte
       const js = [p, `${p}.js`, `${p}/view.js`].find(x => x.endsWith('.js') && dateien[x]);
       if (!js) throw new Error(`${p}: view.js nicht geladen (fehlt in HUB_APP.dateien)`);
       const css = js.endsWith('/view.js') && dateien[js.replace(/js$/, 'css')];
