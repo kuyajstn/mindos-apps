@@ -1,0 +1,18 @@
+/* ═══════════════════════════════════════════════════════════════
+   Handy-Layout des Creators (18.12.) über dem CSS aus view.js (gemeinsame Hülle: ../basis.css).
+   Wie die Küche ein geschlossener Rahmen: .crx > .rahmen füllt den Bildschirm, gescrollt wird nur .scroll,
+   Blätter, Menü und Meldungen liegen absolut darin. Die Kopfzeile scrollt mit (großer Titel wie bei Apple),
+   deshalb braucht es hier keine feste Kopfzeile und nichts aus „Safari-Eigenheiten“ zu sticky.
+   ═══════════════════════════════════════════════════════════════ */
+html, body { background:#0B0B0D; }
+
+/* Die Seite selbst scrollt nie. Von oben mit --app-h, nicht bottom:0 (iOS-26-Fehler, basis.css). */
+#hub { position:fixed; top:0; left:0; right:0; height:var(--app-h); overflow:hidden; min-height:0 !important; }
+#hub > div, #hub .crx { height:100%; }
+/* Tastatur offen: der Rahmen füllt nur den sichtbaren Teil, Blätter sitzen damit über der Tastatur. */
+html.tastatur #hub { top:var(--vv-o); height:var(--vv-h); }
+html.tastatur #hub .crx .leiste { display:none; }
+/* iOS 26: Die Seite muss mindestens so hoch sein wie der Bildschirm, sonst liegt ein Streifen über der Leiste. */
+body { min-height:var(--app-h); }
+/* Kein Zoomen auch in den Scrollbereichen. */
+#hub .crx :is(.scroll, .bi, .reihe, .seg) { touch-action:pan-x pan-y; }

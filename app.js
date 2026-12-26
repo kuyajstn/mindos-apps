@@ -993,7 +993,7 @@ const feldZeigen = el => {
 };
 document.addEventListener('focusin', e => {
   const el = e.target;
-  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .steps-ebene .sh-blatt')) return;
+  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .crx .blatt, .steps-ebene .sh-blatt')) return;
   [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms));
 });
 hubEl.addEventListener('focusin', e => { if (textfeld(e.target)) hubEl.style.minHeight = `${hubEl.offsetHeight}px`; });
@@ -1211,7 +1211,7 @@ async function start() {
 // Deshalb einmal kurz nach dem Start neu aufbauen, nur wenn nichts offen ist, das dabei verloren ginge.
 function nachbauen() {
   if (!navigator.standalone) return;
-  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .steps-ebene .sh-blatt.auf')
+  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf')
     || document.activeElement?.matches?.('input, textarea');
   [700, 2000].forEach(ms => setTimeout(() => { if (!offen()) hubStarten(); }, ms));
 }
@@ -1268,13 +1268,15 @@ if (konf()) start(); else einrichten();
   // Training: Dialog-Blatt (nicht der Lauf). Küche: das Blatt #ml-prep-inner (Einplanen, Eintrag, Rest, Neues Rezept)
   // und seit 13.10. der Leser (Rezept-Ansicht, Kochlauf: Wischen = ✕, der Kochlauf wird dabei nur pausiert).
   // Neue Küche (08.12.): ihre Blätter `.kue .blatt` zeichnet der Hub samt Griff selbst; ihr Kochlauf ist ein Vollbild und wischt nicht.
+  // Creator (18.12.): seine Blätter `.crx .blatt` ebenso, Griff vom Hub, Schließen über den versteckten [data-zu].
   // Steps (18.12.): Blätter `.sh-blatt` in der Ebene am body, Griff zeichnet der Hub, geschlossen wird über sein [data-zu].
-  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .steps-ebene .sh-blatt.auf';
+  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf';
   const sichtbar = el => el && el.getClientRects().length > 0;
   const offenesBlatt = () => {
     const t = document.querySelector('#tr-modal.auf #tr-dlg:not(.lauf)'); if (t && t.firstElementChild) return t;
     const l = document.querySelector('#leser .le-blatt'); if (sichtbar(l)) return l;
     const n = document.querySelector('.kue .blatt.auf'); if (n) return n;
+    const c = document.querySelector('.crx .blatt.auf'); if (c) return c;
     const st = document.querySelector('.steps-ebene .sh-blatt.auf'); if (st) return st;
     const k = document.querySelector('#ml-prep-inner'); return sichtbar(k) ? k : null;
   };
