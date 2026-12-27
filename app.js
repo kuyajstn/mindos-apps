@@ -247,8 +247,17 @@ async function senden(op) {
     return { vor:undefined };
   }
   if (op.art === 'neu') {
-    const j = await gh(op.pfad, { methode:'PUT', body:{ message:nachricht(op.pfad), content:zuB64(op.text), branch:k.branch } });
-    cache[op.pfad] = { sha:j.content.sha, text:op.text }; r = { vor:null, nach:j.content.sha };
+    // 422 heißt: Die Datei gibt es schon. Meist hat das eigene Anlegen geklappt und die App war weg, bevor die Antwort kam.
+    // Ohne diese Prüfung stand der Eintrag für immer vorn in der Schlange und alles dahinter wurde nie gesendet (26.12.).
+    let sha;
+    try { sha = (await gh(op.pfad, { methode:'PUT', body:{ message:nachricht(op.pfad), content:zuB64(op.text), branch:k.branch } })).content.sha; }
+    catch (e) {
+      if (!(e instanceof HttpFehler && e.status === 422)) throw e;
+      const da = await gh(op.pfad); if (!da) throw e;
+      if (dateiText(da) !== op.text) throw new Konflikt(op);   // eine andere Datei: nichts überschreiben, eigene Fassung aufheben
+      sha = da.sha;
+    }
+    cache[op.pfad] = { sha, text:op.text }; r = { vor:null, nach:sha };
   } else if (op.art === 'loeschen') {
     // Wie Umschreiben: nur, wenn die Datei noch die ist, die die App kannte.
     try {
@@ -354,7 +363,7 @@ async function schreiben(op) {
     if ((lies(K_NICHT) || []).some(n => n.id === op.id)) {
       // Der Hub hat einen veralteten Stand im Kopf. Neu laden und neu aufbauen, sonst
       // überschriebe der nächste Tipp die fremde Änderung mit dem alten Stand.
-      laden().then(() => hubStarten());
+      laden().then(() => neuStarten());
       return;
     }
     const haengt = (lies(K_WARTE) || []).find(o => o.id === op.id && o.fehler);
@@ -951,10 +960,12 @@ async function hubStarten() {
 // Steht noch ein Dialog mit seiner Meldung offen („… eingetragen“), wartet der Neuaufbau, bis er
 // zu ist, höchstens 1,6 s (11.10.). Vorher riss er den Dialog nach 60 ms weg, die Meldung war nie
 // zu sehen, und das Eintragen wirkte wie ein Abbruch. Welcher Dialog zählt, sagt APP.wartet.
+// Küche (26.12.): Liegt inzwischen ein Blatt offen, das der Hub nach dem Neuaufbau nicht wieder öffnet (Eintragen, Einplanen, Bearbeiten …), wartet der Neuaufbau,
+// bis es zu ist. Vorher riss er es samt Auswahl und Text weg: gut eine Sekunde nach jedem Speichern und beim Zurückkommen in die App. Welches zählt, sagt der Hub selbst.
 const neuStarten = () => {
   clearTimeout(zeitplan);
   const bis = Date.now() + 1600;
-  const versuch = () => { if (APP.wartet?.() && Date.now() < bis) zeitplan = setTimeout(versuch, 100); else hubStarten(); };
+  const versuch = () => { if ((APP.wartet?.() && Date.now() < bis) || window.__hubHaelt?.()) zeitplan = setTimeout(versuch, 100); else hubStarten(); };
   zeitplan = setTimeout(versuch, 60);
 };
 
@@ -982,20 +993,29 @@ const textfeld = t => t?.matches?.('input:not([type]), input[type=text], input[t
 // Feld im Blatt über die Tastatur holen (13.10., Justin: Portionen-Feld lag hinter der Tastatur). Das Blatt rückt zwar über
 // die Tastatur (html.tastatur), scrollt aber nicht von selbst zum Feld. Deshalb nach dem Aufgehen der Tastatur das Feld
 // in die Mitte seines scrollbaren Bereichs holen, ohne die Seite dahinter zu bewegen.
+// Bei mehrzeiligen Feldern zählt die Zeile mit dem Cursor, nicht das ganze Feld (26.12., Küche: wuchs ein Schritt über den sichtbaren Teil hinaus, lag die getippte Zeile
+// hinter der Tastatur). Safari sagt nicht, wo der Cursor steht, deshalb misst eine unsichtbare Kopie des Texts mit denselben Maßen.
+const tippStelle = el => {
+  const r = el.getBoundingClientRect(); if (el.tagName !== 'TEXTAREA') return r;
+  const c = getComputedStyle(el), k = document.createElement('div'), p = document.createElement('span');
+  ['font', 'letterSpacing', 'lineHeight', 'padding', 'border', 'textIndent', 'textTransform'].forEach(x => { k.style[x] = c[x]; });
+  Object.assign(k.style, { position:'fixed', left:'0', top:'0', visibility:'hidden', boxSizing:'border-box', width:`${el.offsetWidth}px`, whiteSpace:'pre-wrap', overflowWrap:'break-word' });
+  k.textContent = el.value.slice(0, el.selectionEnd); p.textContent = '\u200b'; k.append(p); document.body.append(k);
+  const a = p.getBoundingClientRect(), b = k.getBoundingClientRect(), top = r.top + a.top - b.top - el.scrollTop; k.remove();
+  return { top, bottom:top + a.height, height:a.height };
+};
 const feldZeigen = el => {
   if (!el?.isConnected || document.activeElement !== el) return;
   let sc = el.parentElement;
   while (sc && !(['auto', 'scroll'].includes(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight + 1)) sc = sc.parentElement;
   if (!sc || sc === document.documentElement || sc === document.body) return;
-  const r = el.getBoundingClientRect(), b = sc.getBoundingClientRect(), sichtbarUnten = Math.min(b.bottom, (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || innerHeight));
+  const r = tippStelle(el), b = sc.getBoundingClientRect(), sichtbarUnten = Math.min(b.bottom, (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || innerHeight));
   if (r.top >= b.top + 8 && r.bottom <= sichtbarUnten - 8) return;
   sc.scrollTop += r.top - b.top - ((sichtbarUnten - b.top) / 2 - r.height / 2);
 };
-document.addEventListener('focusin', e => {
-  const el = e.target;
-  if (!el.matches?.('input, textarea') || !el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .crx .blatt, .steps-ebene .sh-blatt')) return;
-  [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms));
-});
+const imBlatt = el => el.matches?.('input, textarea') && el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .crx .blatt, .steps-ebene .sh-blatt');
+document.addEventListener('focusin', e => { const el = e.target; if (imBlatt(el)) [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms)); });
+document.addEventListener('input', e => { const el = e.target; if (imBlatt(el)) requestAnimationFrame(() => feldZeigen(el)); });
 hubEl.addEventListener('focusin', e => { if (textfeld(e.target)) hubEl.style.minHeight = `${hubEl.offsetHeight}px`; });
 // Losgelassen wird verzögert: Verliert das Feld den Fokus, weil ein Treffer angetippt wird, darf die
 // Seite nicht unter dem Finger springen, sonst landet der Tipp daneben.
@@ -1201,7 +1221,8 @@ async function start() {
   zusammensetzen();
   await bilderBereitlegen(false).catch(() => {});
   if (dateien[HUB]) hubStarten();             // sofort aus dem Cache, auch ohne Netz
-  if (await laden() || !hubEl.firstChild) hubStarten();
+  // Liegt schon ein Blatt offen (Direktlink ?auf=, schneller Tipp), wartet der Neuaufbau, bis es zu ist (27.12.).
+  if (await laden() || !hubEl.firstChild) (hubEl.firstChild && window.__hubHaelt?.() ? neuStarten : hubStarten)();
   if (DEV) testKlick();
   nachbauen();
 }
@@ -1246,17 +1267,23 @@ if (DEV) {
   window.__trUI = { view:q.get('view') || 'heute', tag:q.get('tag') || null };
 }
 
-window.addEventListener('online', () => laden().then(g => g && hubStarten()));
+window.addEventListener('online', () => laden().then(g => g && neuStarten()));
 // Zurück in die App: neu laden. Neu aufgebaut wird nur, wenn sich etwas geändert hat oder
 // ein neuer Tag ist — sonst wären halb ausgefüllte Dialoge weg, wenn man kurz in GymBook schaut.
 const tagHeute = () => new Date().toDateString();
 let tagGestartet = tagHeute();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !konf()) return;
-  laden().then(g => { if (g || tagGestartet !== tagHeute()) { tagGestartet = tagHeute(); hubStarten(); } });
+  laden().then(g => { if (g || tagGestartet !== tagHeute()) { tagGestartet = tagHeute(); neuStarten(); } });
 });
 
 if (!DEV && 'serviceWorker' in navigator) navigator.serviceWorker.register(APP.sw || './sw.js');
+// Direktlink (27.12., fürs Widget): `/kueche/?auf=eintragen` öffnet nach dem Start gleich das Eintragen-Blatt. Was es gibt, weiß der Hub (Küche: fuss.js),
+// er löscht den Wunsch, sobald er ihn erfüllt hat. Aus der Adresse fliegt er sofort raus, sonst ginge das Blatt bei jedem Neuladen des Tabs wieder auf.
+{
+  const q = new URLSearchParams(location.search), auf = q.get('auf');
+  if (auf) { window.__hubAuf = auf; q.delete('auf'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash); }
+}
 if (konf()) start(); else einrichten();
 
 
@@ -1313,7 +1340,9 @@ if (konf()) start(); else einrichten();
     const feld = e.target.closest('input, textarea, select, [contenteditable]');
     if (feld && (feld === document.activeElement || feld.matches('textarea'))) { g = { modus:'frei' }; return; }
     const t = e.touches[0];
-    g = { d, x0:t.clientX, y0:t.clientY, y:t.clientY, t:Date.now(), modus:null, sc:scrollerIn(e.target, d), dy:0 };
+    // Die neue Küche zieht und schließt ihre Blätter selbst (26.12.: beide zogen, und das Drücken von `.x` unten öffnete ihr •••-Menü).
+    // Hier bleibt für sie nur, was der Rahmen besser kann: der Hintergrund steht still.
+    g = { d, eigen:d.matches('.kue .blatt'), x0:t.clientX, y0:t.clientY, y:t.clientY, t:Date.now(), modus:null, sc:scrollerIn(e.target, d), dy:0 };
   }, { passive:true });
   document.addEventListener('touchmove', e => {
     if (!g) return;
@@ -1326,13 +1355,14 @@ if (konf()) start(); else einrichten();
       const dx = t.clientX - g.x0, dy = t.clientY - g.y0;
       if (!dx && !dy) return;
       if (Math.abs(dx) > Math.abs(dy) * 1.5) { g.modus = 'quer'; return; }
-      if (dy > 0 && (!g.sc || g.sc.scrollTop <= 0)) { g.modus = 'zug'; g.y0 = t.clientY; g.d.style.transition = 'none'; }
+      if (dy > 0 && (!g.sc || g.sc.scrollTop <= 0)) { g.modus = 'zug'; g.y0 = t.clientY; if (!g.eigen) g.d.style.transition = 'none'; }
       else g.modus = g.sc ? 'scroll' : 'fest';
     }
     if (g.modus === 'fest') { e.preventDefault(); return; }
     if (g.modus === 'zug') {
       e.preventDefault();
       g.dy = Math.max(0, t.clientY - g.y0);
+      if (g.eigen) return;
       g.d.style.transform = `translateY(${g.dy}px)`;
       (g.spur ??= []).push({ t:Date.now(), y:t.clientY }); if (g.spur.length > 20) g.spur.shift();
       return;
@@ -1346,7 +1376,7 @@ if (konf()) start(); else einrichten();
   const ende = () => {
     if (!g || g.modus !== 'zug') { g = null; return; }
     // Ein Tipp mit etwas Zittern ist kein Zug: Klicks nur nach einem echten Zug schlucken, sonst gingen Felder und Knöpfe nicht mehr.
-    const z = g; g = null; if (z.dy > 10) klickSperre = Date.now();
+    const z = g; g = null; if (z.eigen) return; if (z.dy > 10) klickSperre = Date.now();
     // Wie bei iOS (Justin, 13.10.): Es zählt die Bewegung beim Loslassen, nicht der zurückgelegte Weg.
     // Tempo über die letzten 100 ms; wer vor dem Loslassen anhält, hat Tempo 0. Schneller Wisch nach unten → zu.
     // Angehalten → zu nur, wenn das Blatt schon über die Hälfte aus dem Bild ist. Finger zurück nach oben → nie zu.
@@ -1360,7 +1390,7 @@ if (konf()) start(); else einrichten();
     setTimeout(() => { z.d.style.transition = ''; z.d.style.transform = '';
       // Die Klicksperre gilt dem Daumen, nicht diesem Schließen: vorher aufheben, sonst schluckt sie es (13.10.: Blatt sprang zurück).
       klickSperre = 0;
-      (z.d.querySelector('.tr-lkopf [data-zu], .tr-dlgkopf [data-zu], #ml-plan-close, #tg-zu, #ml-rest-close, .kh-x, .le-zu, .kue .blatt > .x') || z.d.querySelector('[data-zu]'))?.click(); }, 200);
+      (z.d.querySelector('.tr-lkopf [data-zu], .tr-dlgkopf [data-zu], #ml-plan-close, #tg-zu, #ml-rest-close, .kh-x, .le-zu') || z.d.querySelector('[data-zu]'))?.click(); }, 200);
   };
   document.addEventListener('touchend', ende);
   document.addEventListener('touchcancel', ende);
