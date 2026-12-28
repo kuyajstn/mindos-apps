@@ -1,7 +1,7 @@
 // Hülle der App offline verfügbar halten. Netz zuerst, damit Änderungen sofort
 // ankommen; ohne Netz die zuletzt geladene Fassung. GitHub-Anfragen gehen nie hier durch.
-const V = 'apps-v84';
-// Eine Hülle für alle Apps: je App ein Ordner (training/, kitchen/, journal/, kueche/, creator/, steps/), gemeinsam app.js und basis.css.
+const V = 'apps-v85';
+// Eine Hülle für alle Apps: je App ein Ordner (training/, kitchen/, journal/, kueche/, creator/, steps/, training-neu/), gemeinsam app.js und basis.css.
 const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/moment.min.js',
                 './training/', './training/index.html', './training/mobil.css', './training/manifest.webmanifest',
                 './training/icon-180.png', './training/icon-192.png', './training/icon-512.png',
@@ -14,7 +14,9 @@ const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/momen
                 './creator/', './creator/index.html', './creator/mobil.css', './creator/manifest.webmanifest',
                 './creator/icon-180.png', './creator/icon-192.png', './creator/icon-512.png',
                 './steps/', './steps/index.html', './steps/mobil.css', './steps/manifest.webmanifest',
-                './steps/icon-180.png', './steps/icon-192.png', './steps/icon-512.png'];
+                './steps/icon-180.png', './steps/icon-192.png', './steps/icon-512.png',
+                './training-neu/', './training-neu/index.html', './training-neu/mobil.css', './training-neu/manifest.webmanifest',
+                './training-neu/icon-180.png', './training-neu/icon-192.png', './training-neu/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(HUELLE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   // Nur alte Hüllen (apps-…) weg. Stand und Bilder der Apps (<kürzel>-daten, <kürzel>-bilder) bleiben, sonst wären sie nach jedem Update leer.

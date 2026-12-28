@@ -1,0 +1,37 @@
+/* ═══════════════════════════════════════════════════════════════
+   Handy-Layout der neuen Trainings-App über dem CSS aus view.js (gemeinsame Hülle: ../basis.css). Aufbau wie ../kueche/mobil.css:
+   .trn > .phone ist ein geschlossener Rahmen, gescrollt wird nur darin. Der Rahmen füllt per CSS den Bildschirm, die Abstände
+   oben und unten kommen aus den Sicherheitsabständen des iPhones. „#hub .trn …“ gewinnt gegen das CSS, das später im Dokument steht.
+   ═══════════════════════════════════════════════════════════════ */
+html, body { background:#0A0A0C; }
+/* Mindestens bildschirmhoch, sonst legt iOS 26 unten einen Streifen über die Leiste (Küche, 08.12.) */
+body { min-height:var(--app-h); }
+#hub { position:fixed; top:0; left:0; right:0; height:var(--app-h); min-height:0 !important; overflow:hidden; }
+#hub > div, #hub .trn { height:100%; }
+/* Tastatur offen (app.js): nur der sichtbare Teil, Leiste und geparktes Training machen Platz */
+html.tastatur #hub { top:var(--vv-o); height:var(--vv-h); }
+html.tastatur #hub .trn :is(.leiste, #parkt) { display:none; }
+
+#hub .trn .phone { width:100% !important; max-width:none; height:100% !important; margin:0; border:0; border-radius:0; box-shadow:none;
+  --lh:calc(60px + max(var(--sa-u) - 10px, 8px)); }   /* Leiste unten: 84 px bei 34 px Home-Balken, wie im Entwurf */
+#hub .trn .leiste { height:var(--lh); }
+#hub .trn #parkt { bottom:calc(var(--lh) + 8px); }
+/* Kopfzeile fest statt sticky, Kinder auf eigener Ebene: AGENTS.md „Safari-Eigenheiten“ */
+#hub .trn .scroll { padding-top:calc(var(--sa-o) + 70px); padding-bottom:calc(var(--lh) + 84px); }
+#hub .trn .scroll > .kopf { position:fixed; top:0; left:0; right:0; z-index:30; margin:0; min-height:0; height:calc(var(--sa-o) + 62px); padding:calc(var(--sa-o) + 10px) 16px 8px; background:var(--bg); }
+#hub .trn .scroll > .kopf > * { transform:translateZ(0); }
+/* Lauf und Abschluss unter der Statusleiste, Füße über dem Home-Balken */
+#hub .trn .lgriff { top:calc(var(--sa-o) + 6px); }
+#hub .trn .lk { padding-top:calc(var(--sa-o) + 20px); }
+#hub .trn .absch .li { padding-top:calc(var(--sa-o) + 26px); }
+#hub .trn .fuss, #hub .trn .lfuss { padding-bottom:max(calc(var(--sa-u) - 4px), 16px); }
+#hub .trn #frage .fr-box { bottom:max(calc(var(--sa-u) - 4px), 16px); }
+#hub .trn .pick.satz .pkp { margin-bottom:max(calc(var(--sa-u) - 18px), 10px); }   /* schwebendes Feld „Satz eintragen“ */
+#hub .trn .toast { top:calc(var(--sa-o) + 8px); }
+#hub .trn .toast.tief { top:auto; bottom:calc(var(--sa-u) + 74px); }
+/* unter der Statusleiste der App, die denselben Fehler oben meldet */
+#hub .trn .trn-fehler { top:calc(var(--sa-o) + 40px); }
+#hub .trn .blatt { max-height:calc(100% - var(--sa-o) - 14px); }
+#hub .trn .blatt.hoch { height:calc(100% - var(--sa-o) - 14px); }
+/* Kein Zoomen: das pan aus basis.css erreicht die eigenen Scrollbereiche nicht */
+#hub .trn :is(.scroll, .bi, .li, .chips) { touch-action:pan-x pan-y; }

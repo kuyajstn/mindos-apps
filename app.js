@@ -1013,7 +1013,7 @@ const feldZeigen = el => {
   if (r.top >= b.top + 8 && r.bottom <= sichtbarUnten - 8) return;
   sc.scrollTop += r.top - b.top - ((sichtbarUnten - b.top) / 2 - r.height / 2);
 };
-const imBlatt = el => el.matches?.('input, textarea') && el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .crx .blatt, .steps-ebene .sh-blatt');
+const imBlatt = el => el.matches?.('input, textarea') && el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .trn .blatt, .trn .lauf, .crx .blatt, .steps-ebene .sh-blatt');
 document.addEventListener('focusin', e => { const el = e.target; if (imBlatt(el)) [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms)); });
 document.addEventListener('input', e => { const el = e.target; if (imBlatt(el)) requestAnimationFrame(() => feldZeigen(el)); });
 hubEl.addEventListener('focusin', e => { if (textfeld(e.target)) hubEl.style.minHeight = `${hubEl.offsetHeight}px`; });
@@ -1232,7 +1232,7 @@ async function start() {
 // Deshalb einmal kurz nach dem Start neu aufbauen, nur wenn nichts offen ist, das dabei verloren ginge.
 function nachbauen() {
   if (!navigator.standalone) return;
-  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf')
+  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .trn .blatt.auf, .trn .lauf.auf, .trn .pick, .crx .blatt.auf, .steps-ebene .sh-blatt.auf')
     || document.activeElement?.matches?.('input, textarea');
   [700, 2000].forEach(ms => setTimeout(() => { if (!offen()) hubStarten(); }, ms));
 }
@@ -1297,12 +1297,13 @@ if (konf()) start(); else einrichten();
   // Neue Küche (08.12.): ihre Blätter `.kue .blatt` zeichnet der Hub samt Griff selbst; ihr Kochlauf ist ein Vollbild und wischt nicht.
   // Creator (18.12.): seine Blätter `.crx .blatt` ebenso, Griff vom Hub, Schließen über den versteckten [data-zu].
   // Steps (18.12.): Blätter `.sh-blatt` in der Ebene am body, Griff zeichnet der Hub, geschlossen wird über sein [data-zu].
-  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf';
+  // Neues Training (28.12.): Bausteine der neuen Küche, zieht und schließt seine Blätter ebenso selbst; sein Lauf ist ein Vollbild mit eigenem Wischen.
+  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .trn .blatt.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf';
   const sichtbar = el => el && el.getClientRects().length > 0;
   const offenesBlatt = () => {
     const t = document.querySelector('#tr-modal.auf #tr-dlg:not(.lauf)'); if (t && t.firstElementChild) return t;
     const l = document.querySelector('#leser .le-blatt'); if (sichtbar(l)) return l;
-    const n = document.querySelector('.kue .blatt.auf'); if (n) return n;
+    const n = document.querySelector('.kue .blatt.auf, .trn .blatt.auf'); if (n) return n;
     const c = document.querySelector('.crx .blatt.auf'); if (c) return c;
     const st = document.querySelector('.steps-ebene .sh-blatt.auf'); if (st) return st;
     const k = document.querySelector('#ml-prep-inner'); return sichtbar(k) ? k : null;
@@ -1330,7 +1331,7 @@ if (konf()) start(); else einrichten();
   document.addEventListener('touchstart', e => {
     // Das Rad der neuen Küche (#pick) liegt neben dem Blatt, nicht darin, und galt deshalb als Hintergrund: jede Bewegung
     // wurde verhindert, die Walzen drehten sich nicht (20.12.). Die Walzen scrollen selbst, der Rest des Rads bleibt fest.
-    const rad = e.target.closest('.kue .pick');
+    const rad = e.target.closest('.kue .pick, .trn .pick');
     if (rad) { g = scrollerIn(e.target, rad) ? { modus:'frei' } : { aussen:true }; return; }
     const d = e.target.closest(BLATT);
     // Ausgenommen ist nur der Trainingslauf (Vollbild). Leser und Kochlauf tragen ebenfalls .lauf, sind aber Blätter.
@@ -1342,7 +1343,7 @@ if (konf()) start(); else einrichten();
     const t = e.touches[0];
     // Die neue Küche zieht und schließt ihre Blätter selbst (26.12.: beide zogen, und das Drücken von `.x` unten öffnete ihr •••-Menü).
     // Hier bleibt für sie nur, was der Rahmen besser kann: der Hintergrund steht still.
-    g = { d, eigen:d.matches('.kue .blatt'), x0:t.clientX, y0:t.clientY, y:t.clientY, t:Date.now(), modus:null, sc:scrollerIn(e.target, d), dy:0 };
+    g = { d, eigen:d.matches('.kue .blatt, .trn .blatt'), x0:t.clientX, y0:t.clientY, y:t.clientY, t:Date.now(), modus:null, sc:scrollerIn(e.target, d), dy:0 };
   }, { passive:true });
   document.addEventListener('touchmove', e => {
     if (!g) return;
