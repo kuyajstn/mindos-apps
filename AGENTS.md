@@ -176,6 +176,12 @@ Der Action Hub `01 Action/Steps.md` als App unter `/steps/`, Kürzel `st`. Der H
 **Grenzen:** Kein Umbenennen (`renameFile` fehlt, Links rissen still ab), keine Google-Termine und kein Zeitstrahl (liest nur der Mac), kein Logbuch-Reiter.
 **Geprüft am 18.12.** im Testserver (Chrome, 390 px, Sicherheitsabstände nachgestellt, Touch nachgestellt), gegen eine Teilkopie des Vaults geschrieben: holen, abhaken, Löschen mit Rückfrage, neuer Step und neue Erledigung, Step im Vorhaben, Vorhaben wechseln, Frosch, Timer samt Mini-Leiste, Umsortieren durch Gedrückthalten und Ziehen, Zurückwischen, Woche wischen. Desktop-Fassung mit derselben `view.js` unverändert. **Ungeprüft, nur am iPhone:** Gedrückthalten und Ziehen in Safari, Rad-Auswahl für Datum und Uhrzeit, Tastatur in echt.
 
+## Training neu (28.12., `apps-v85`, ausgerollt)
+
+Unter `/training-neu/`, Kürzel `tn`, neben der alten `training/`. Hub `02 Life OS/Training.md` (→ `dv.view`), Code aus `mindos-entwuerfe/training-neu-quelle/`, gebaut mit `training-bau/bauen.mjs`, `view.js` nie von Hand ändern. Bausteine der neuen Küche, deshalb in `app.js` überall neben `.kue` eingetragen (`.trn`: Blätter `eigen`, Rad `.pick`, `nachbauen`, `imBlatt`). Der Lauf wischt sich selbst weg.
+**Ändert sich nur der Hub, reicht der Bau ins Vault**, die App holt `view.js` beim Öffnen. `V` in `sw.js` nur bei Änderungen hier im Ordner.
+**Geprüft am 28.12.** in Chrome mit nachgestellten Fingern (CDP `Input.dispatchTouchEvent`) gegen Testkopien: Training bis Abschluss samt Notiz, Rad, Wischen, Neustart mitten im Training, Funkloch, freies Workout mit Tagestausch, Tag ziehen. **Ungeprüft:** iPhone.
+
 ## Küche neu (07.12., `apps-v62`, nicht ausgerollt)
 
 Die neue Küche (`MindOS/05 Stack/MindOS/Küche — Aufbau.md`) als eigene App unter `/kueche/`, Kürzel `ku`. Die alte `kitchen/` bleibt unverändert, bis Justin umsteigt.

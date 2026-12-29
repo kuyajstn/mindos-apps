@@ -1,6 +1,6 @@
 // Hülle der App offline verfügbar halten. Netz zuerst, damit Änderungen sofort
 // ankommen; ohne Netz die zuletzt geladene Fassung. GitHub-Anfragen gehen nie hier durch.
-const V = 'apps-v85';
+const V = 'apps-v86';
 // Eine Hülle für alle Apps: je App ein Ordner (training/, kitchen/, journal/, kueche/, creator/, steps/, training-neu/), gemeinsam app.js und basis.css.
 const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/moment.min.js',
                 './training/', './training/index.html', './training/mobil.css', './training/manifest.webmanifest',
@@ -15,7 +15,7 @@ const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/momen
                 './creator/icon-180.png', './creator/icon-192.png', './creator/icon-512.png',
                 './steps/', './steps/index.html', './steps/mobil.css', './steps/manifest.webmanifest',
                 './steps/icon-180.png', './steps/icon-192.png', './steps/icon-512.png',
-                './training-neu/', './training-neu/index.html', './training-neu/mobil.css', './training-neu/manifest.webmanifest',
+                './training-neu/', './training-neu/index.html', './training-neu/mobil.css', './training-neu/mitteilung.js', './training-neu/manifest.webmanifest',
                 './training-neu/icon-180.png', './training-neu/icon-192.png', './training-neu/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(HUELLE))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -31,4 +31,16 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(e.request, { cache:'no-cache' })
     .then(r => { const kopie = r.clone(); caches.open(V).then(c => c.put(e.request, kopie)); return r; })
     .catch(() => caches.match(e.request, { ignoreSearch:true })));
+});
+
+// Mitteilungen (29.12.): Der Absender schickt { titel, text, ziel }. Bei jeder Nachricht muss etwas erscheinen, sonst entzieht iOS die Erlaubnis.
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data?.json() || {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.titel || 'Training', { body:d.text || '', tag:d.tag || 'pause', icon:'./training-neu/icon-192.png', data:{ ziel:d.ziel || './training-neu/' } }));
+});
+// Antippen holt die offene App nach vorn, ohne sie neu zu laden (ein laufendes Training bleibt, wie es ist).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const ziel = new URL(e.notification.data?.ziel || './training-neu/', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(cs => { const c = cs.find(x => x.url.startsWith(ziel)); return c ? c.focus() : self.clients.openWindow(ziel); }));
 });
