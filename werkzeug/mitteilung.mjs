@@ -51,7 +51,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
             if (a.zeit < start - 6e5) continue;   // alte Anfragen nicht nachholen
             if (!erlaubt(a.abo?.endpoint)) { sag('übersprungen, unbekannte Adresse'); continue; }
             const rest = Math.max(0, a.zeit + nach * 1000 - Date.now()); sag(`Anfrage von ${new Date(a.zeit).toLocaleTimeString('de-DE')}, schickt in ${Math.round(rest / 1000)} s`);
-            setTimeout(async () => { try { const r = await schicken(a.abo, { titel:'Pause vorbei', text:'Weiter mit dem nächsten Satz.', tag:'pause' }, k); sag('GESCHICKT', new URL(a.abo.endpoint).hostname, r.status, r.text); } catch (e) { sag('FEHLER beim Schicken', e.message); } }, rest); }
+            setTimeout(async () => { try { const r = await schicken(a.abo, { titel:'Pause vorbei', text:'Weiter mit dem nächsten Satz.', tag:'pause', mal:2 }, k); sag('GESCHICKT', new URL(a.abo.endpoint).hostname, r.status, r.text); } catch (e) { sag('FEHLER beim Schicken', e.message); } }, rest); }
           zuletzt = kopf;
         }
       } catch (e) { sag('Abruf', String(e.stderr || e.message).trim().slice(0, 160)); }

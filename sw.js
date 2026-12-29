@@ -1,6 +1,6 @@
 // Hülle der App offline verfügbar halten. Netz zuerst, damit Änderungen sofort
 // ankommen; ohne Netz die zuletzt geladene Fassung. GitHub-Anfragen gehen nie hier durch.
-const V = 'apps-v86';
+const V = 'apps-v87';
 // Eine Hülle für alle Apps: je App ein Ordner (training/, kitchen/, journal/, kueche/, creator/, steps/, training-neu/), gemeinsam app.js und basis.css.
 const HUELLE = ['./', './index.html', './app.js', './basis.css', './vendor/moment.min.js',
                 './training/', './training/index.html', './training/mobil.css', './training/manifest.webmanifest',
@@ -36,7 +36,16 @@ self.addEventListener('fetch', e => {
 // Mitteilungen (29.12.): Der Absender schickt { titel, text, ziel }. Bei jeder Nachricht muss etwas erscheinen, sonst entzieht iOS die Erlaubnis.
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data?.json() || {}; } catch {}
-  e.waitUntil(self.registration.showNotification(d.titel || 'Training', { body:d.text || '', tag:d.tag || 'pause', icon:'./training-neu/icon-192.png', data:{ ziel:d.ziel || './training-neu/' } }));
+  const tag = d.tag || 'pause', zeig = t => self.registration.showNotification(d.titel || 'Training', { body:d.text || '', tag:t, icon:'./training-neu/icon-192.png', data:{ ziel:d.ziel || './training-neu/' } });
+  // mal: Ton so oft direkt hintereinander (Justin, 29.12.: ein Ton ist zu kurz, eigene Töne erlaubt Apple Web-Apps nicht). Jedes Mal eine neue Mitteilung, die vorige geht weg.
+  e.waitUntil((async () => {
+    const mal = Math.min(3, Math.max(1, d.mal || 1));
+    for (let i = 1; i <= mal; i++) {
+      if (i > 1) await new Promise(r => setTimeout(r, d.abstand || 1200));
+      await zeig(i === mal ? tag : `${tag}-${i}`);
+    }
+    for (const n of await self.registration.getNotifications()) if (n.tag.startsWith(`${tag}-`)) n.close();
+  })());
 });
 // Antippen holt die offene App nach vorn, ohne sie neu zu laden (ein laufendes Training bleibt, wie es ist).
 self.addEventListener('notificationclick', e => {
