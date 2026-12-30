@@ -21,7 +21,7 @@ const APP = window.HUB_APP || {
   ordner:['02 Life OS/Training Logs'],
 };
 const HUB     = APP.hub;
-const HUB_NAME = HUB.split('/').pop().replace(/\.md$/, '');
+const HUB_NAME = HUB.endsWith('.js') ? APP.name : HUB.split('/').pop().replace(/\.md$/, '');
 const DATEIEN = [HUB, ...APP.dateien];
 const ORDNER  = APP.ordner;
 
@@ -284,6 +284,10 @@ async function senden(op) {
     for (let versuch = 0; ; versuch++) {
       const j = await gh(op.pfad);
       if (!j) throw new HttpFehler(404, `${op.pfad} gibt es auf GitHub nicht`);
+      // Kam beim vorigen Versuch nur die Antwort nicht an (Funkloch), steht der Eintrag schon da: nicht noch einmal anhängen (30.12., Finanzen: doppelte Buchung).
+      const da = dateiText(j).split(op.text.trim()).length - 1;
+      if (op.da == null) { op.da = da; merke(K_WARTE, (lies(K_WARTE) || []).map(o => o.id === op.id ? { ...o, da } : o)); }
+      else if (da > op.da) { cache[op.pfad] = { sha:j.sha, text:dateiText(j) }; r = { vor:undefined, nach:j.sha }; break; }
       const text = dateiText(j).replace(/\s*$/, '') + op.text;
       try {
         const n = await gh(op.pfad, { methode:'PUT', body:{ message:nachricht(op.pfad), content:zuB64(text), sha:j.sha, branch:k.branch } });
@@ -554,6 +558,7 @@ function shim(root) {
   const app = {
     vault: {
       getAbstractFileByPath: datei,
+      getMarkdownFiles: () => Object.keys(dateien).filter(p => p.endsWith('.md')).map(datei),
       read: async f => dateien[f.path]?.text ?? '',
       cachedRead: async f => dateien[f.path]?.text ?? '',
       create: async (p, text) => {
@@ -940,7 +945,8 @@ async function hubStarten() {
   if (laeuft) { nochmal = true; return; }
   laeuft = true;
   try {
-    const code = (dateien[HUB]?.text.match(/^```dataviewjs[^\n]*\n([\s\S]*?)^```\s*$/m) || [])[1];
+    // Eine App ohne Obsidian-Notiz (Finanzen, 30.12.) nennt als Hub gleich ihre Code-Datei.
+    const code = HUB.endsWith('.js') ? dateien[HUB]?.text : (dateien[HUB]?.text.match(/^```dataviewjs[^\n]*\n([\s\S]*?)^```\s*$/m) || [])[1];
     if (!code) { hubEl.innerHTML = `<div class="ta-fehler">${HUB_NAME} nicht gefunden.</div>`; return; }
     const root = document.createElement('div');
     hubEl.style.minHeight = '';   // Sperre der Suche (s. tastatur) fällt mit dem alten Feld weg
@@ -1013,7 +1019,7 @@ const feldZeigen = el => {
   if (r.top >= b.top + 8 && r.bottom <= sichtbarUnten - 8) return;
   sc.scrollTop += r.top - b.top - ((sichtbarUnten - b.top) / 2 - r.height / 2);
 };
-const imBlatt = el => el.matches?.('input, textarea') && el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .trn .blatt, .trn .lauf, .crx .blatt, .steps-ebene .sh-blatt');
+const imBlatt = el => el.matches?.('input, textarea') && el.closest('#ml-prep-inner, #tr-dlg, #leser .le-blatt, .kue .blatt, .kue .lauf, .trn .blatt, .trn .lauf, .crx .blatt, .steps-ebene .sh-blatt, .fin .blatt');
 document.addEventListener('focusin', e => { const el = e.target; if (imBlatt(el)) [80, 350, 700].forEach(ms => setTimeout(() => feldZeigen(el), ms)); });
 document.addEventListener('input', e => { const el = e.target; if (imBlatt(el)) requestAnimationFrame(() => feldZeigen(el)); });
 hubEl.addEventListener('focusin', e => { if (textfeld(e.target)) hubEl.style.minHeight = `${hubEl.offsetHeight}px`; });
@@ -1232,7 +1238,7 @@ async function start() {
 // Deshalb einmal kurz nach dem Start neu aufbauen, nur wenn nichts offen ist, das dabei verloren ginge.
 function nachbauen() {
   if (!navigator.standalone) return;
-  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .trn .blatt.auf, .trn .lauf.auf, .trn .pick, .crx .blatt.auf, .steps-ebene .sh-blatt.auf')
+  const offen = () => document.querySelector('#tr-modal.auf, #rad, #leser, #ml-prep-modal[style*="flex"], #ml-prep-modal.auf, .kt-blatt, .kue .blatt.auf, .kue .lauf.auf, .trn .blatt.auf, .trn .lauf.auf, .trn .pick, .crx .blatt.auf, .steps-ebene .sh-blatt.auf, .fin .blatt.auf')
     || document.activeElement?.matches?.('input, textarea');
   [700, 2000].forEach(ms => setTimeout(() => { if (!offen()) hubStarten(); }, ms));
 }
@@ -1298,14 +1304,14 @@ if (konf()) start(); else einrichten();
   // Creator (18.12.): seine Blätter `.crx .blatt` ebenso, Griff vom Hub, Schließen über den versteckten [data-zu].
   // Steps (18.12.): Blätter `.sh-blatt` in der Ebene am body, Griff zeichnet der Hub, geschlossen wird über sein [data-zu].
   // Neues Training (28.12.): Bausteine der neuen Küche, zieht und schließt seine Blätter ebenso selbst; sein Lauf ist ein Vollbild mit eigenem Wischen.
-  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .trn .blatt.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf';
+  const BLATT = '#tr-dlg, #ml-prep-inner, #leser .le-blatt, .kue .blatt.auf, .trn .blatt.auf, .crx .blatt.auf, .steps-ebene .sh-blatt.auf, .fin .blatt.auf';
   const sichtbar = el => el && el.getClientRects().length > 0;
   const offenesBlatt = () => {
     const t = document.querySelector('#tr-modal.auf #tr-dlg:not(.lauf)'); if (t && t.firstElementChild) return t;
     const l = document.querySelector('#leser .le-blatt'); if (sichtbar(l)) return l;
     const n = document.querySelector('.kue .blatt.auf, .trn .blatt.auf'); if (n) return n;
     const c = document.querySelector('.crx .blatt.auf'); if (c) return c;
-    const st = document.querySelector('.steps-ebene .sh-blatt.auf'); if (st) return st;
+    const st = document.querySelector('.steps-ebene .sh-blatt.auf, .fin .blatt.auf'); if (st) return st;
     const k = document.querySelector('#ml-prep-inner'); return sichtbar(k) ? k : null;
   };
   const griffSetzen = () => {

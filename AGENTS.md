@@ -1,4 +1,4 @@
-# MindOS-Apps — Arbeitsplatz (Training, Küche, Journal, Küche neu, Creator, Steps)
+# MindOS-Apps — Arbeitsplatz (Training, Küche, Journal, Küche neu, Creator, Steps, Finanzen)
 
 Hubs aus dem Vault als Web-Apps fürs iPhone, je Hub ein Symbol auf dem Startbildschirm, kein App Store.
 **Die Apps haben keinen eigenen Hub-Code.** Sie laden den Hub aus dem Vault-Repo auf GitHub und führen dessen
@@ -181,6 +181,16 @@ Der Action Hub `01 Action/Steps.md` als App unter `/steps/`, Kürzel `st`. Der H
 Unter `/training-neu/`, Kürzel `tn`, neben der alten `training/`. Hub `02 Life OS/Training.md` (→ `dv.view`), Code aus `mindos-entwuerfe/training-neu-quelle/`, gebaut mit `training-bau/bauen.mjs`, `view.js` nie von Hand ändern. Bausteine der neuen Küche, deshalb in `app.js` überall neben `.kue` eingetragen (`.trn`: Blätter `eigen`, Rad `.pick`, `nachbauen`, `imBlatt`). Der Lauf wischt sich selbst weg.
 **Ändert sich nur der Hub, reicht der Bau ins Vault**, die App holt `view.js` beim Öffnen. `V` in `sw.js` nur bei Änderungen hier im Ordner.
 **Geprüft am 28.12.** in Chrome mit nachgestellten Fingern (CDP `Input.dispatchTouchEvent`) gegen Testkopien: Training bis Abschluss samt Notiz, Rad, Wischen, Neustart mitten im Training, Funkloch, freies Workout mit Tagestausch, Tag ziehen. **Ungeprüft:** iPhone.
+
+## Finanzen (30.12., `apps-v88`)
+
+Unter `/finanzen/`, Kürzel `fi`. Dieselbe Oberfläche wie in der Kommandozentrale (`mindos-entwuerfe/finanzen.html`, Schalter `HANDY`), gebaut mit `mindos-entwuerfe/finanzen-bau/bauen.mjs "<Vault>"` nach `99 System/Utility/Views/Finanzen/view.js`, nie von Hand ändern. **Nach jeder Änderung an `finanzen.html`, `reiter/guss.css`, `reiter/bausteine.css` oder `reiter/logos.js` neu bauen**, sonst driftet das iPhone.
+**Ohne Obsidian-Notiz:** `HUB_APP.hub` darf seit `apps-v88` gleich eine `.js` sein. **Der Code bleibt im privaten Vault-Repo**, weil er Bank, Anbieter und Namen nennt; hier im öffentlichen Repo steht davon nichts.
+**Neuaufbau:** `window.__fin` bleibt bestehen und zeichnet neu, nur eine neue Fassung (`STAND`) ersetzt es. Blätter `.fin .blatt.auf` stehen in `BLATT`, `offenesBlatt`, `nachbauen` und `imBlatt`.
+**In `app.js` für alle Apps neu:** Kam beim Anhängen nur die Antwort nicht an, wird der Eintrag beim nächsten Versuch nicht doppelt angehängt (`op.da`). Dazu `vault.getMarkdownFiles`.
+**Gleichzeitig am Mac und Handy gebucht:** `Buchungen/*.md` steht im Vault in `.gitattributes` (`merge=union`), auch die erste Buchung eines Monats von beiden Seiten geht zusammen (nachgestellt).
+**Grenze:** Beide prüfen denselben Kontostand innerhalb derselben Minute → `Guthaben.md` klemmt beim Abgleich, der Mac sagt es an.
+**Geprüft am 30.12.** im Testserver gegen eine Kopie (Chrome, 390 px, Abstände nachgestellt): buchen, zweimal dasselbe, Kategorie, löschen und zurück, Kontostand, Funkloch, verlorene Antwort, fremde Buchung dazwischen, Ablehnung bei veraltetem Stand, Wegwischen, Nachladen bei offenem Blatt, breite Ansicht. **Ungeprüft:** echtes iPhone.
 
 ## Küche neu (07.12., `apps-v62`, nicht ausgerollt)
 

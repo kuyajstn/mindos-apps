@@ -1,0 +1,31 @@
+/* ═══════════════════════════════════════════════════════════════
+   Handy-Layout der Finanzen über dem CSS aus view.js (gemeinsame Hülle: ../basis.css). Aufbau wie ../training-neu/mobil.css:
+   #geraet ist ein geschlossener Rahmen, gescrollt wird nur .scroll. Abstände aus den Sicherheitsabständen des iPhones.
+   „#hub …“ gewinnt gegen das CSS aus view.js.
+   ═══════════════════════════════════════════════════════════════ */
+html, body { background:#0C0C0E; }
+/* Mindestens bildschirmhoch, sonst legt iOS 26 unten einen Streifen über die Leiste (Küche, 08.12.) */
+body { min-height:var(--app-h); }
+#hub { position:fixed; top:0; left:0; right:0; height:var(--app-h); min-height:0 !important; overflow:hidden; }
+#hub > div, #hub .fin { height:100%; }
+/* Tastatur offen (app.js): nur der sichtbare Teil. Leiste und Zifferntasten machen Platz */
+html.tastatur #hub { top:var(--vv-o); height:var(--vv-h); }
+html.tastatur #hub :is(.leiste, .tasten) { display:none; }
+
+#hub .leiste { display:block; }
+#hub .ltab { bottom:max(calc(var(--sa-u) - 10px), 12px); }
+#hub .iphone .leiste::before { height:calc(var(--sa-u) + 104px); }
+#hub .iphone .scroll { padding:calc(var(--sa-o) + 66px) 16px calc(var(--sa-u) + 104px); }
+/* Kopfzeile fest statt sticky, Kinder auf eigener Ebene: AGENTS.md „Safari-Eigenheiten“ */
+#hub .iphone .scroll > .kopf { position:fixed; top:0; left:0; right:0; z-index:4; height:calc(var(--sa-o) + 58px); min-height:0; padding:calc(var(--sa-o) + 6px) 16px 0; background:var(--gu-grund); }
+#hub .iphone .scroll > .kopf > * { transform:translateZ(0); }
+#hub .blatt { max-height:calc(100% - var(--sa-o) - 8px); }
+#hub .iphone .blatt { padding-bottom:max(calc(var(--sa-u) - 2px), 16px); }
+#hub .toast { top:calc(var(--sa-o) + 8px); }
+/* iPad: breite Fassung mit der Leiste oben */
+#hub .otab { height:calc(var(--sa-o) + 52px); padding-top:var(--sa-o); }
+#hub .mac .scroll { top:calc(var(--sa-o) + 52px); padding-bottom:calc(var(--sa-u) + 40px); }
+/* Safari zoomt beim Antippen in Felder unter 16 px */
+#hub input { font-size:16px !important; }
+/* Kein Zoomen: das pan aus basis.css erreicht die eigenen Scrollbereiche nicht */
+#hub :is(.scroll, .blatt, .chips) { touch-action:pan-x pan-y; }
