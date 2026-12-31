@@ -1,0 +1,9 @@
+{
+  // Ausrollen: in diesem Ordner `npx wrangler deploy`. CODE und SCHLUESSEL liegen nur bei Cloudflare (`npx wrangler secret put …`).
+  "name": "pause",
+  "main": "pause.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "UHR", "class_name": "Uhr" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Uhr"] }]
+}

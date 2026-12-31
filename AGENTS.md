@@ -182,6 +182,11 @@ Unter `/training-neu/`, Kürzel `tn`, neben der alten `training/`. Hub `02 Life 
 **Ändert sich nur der Hub, reicht der Bau ins Vault**, die App holt `view.js` beim Öffnen. `V` in `sw.js` nur bei Änderungen hier im Ordner.
 **Geprüft am 28.12.** in Chrome mit nachgestellten Fingern (CDP `Input.dispatchTouchEvent`) gegen Testkopien: Training bis Abschluss samt Notiz, Rad, Wischen, Neustart mitten im Training, Funkloch, freies Workout mit Tagestausch, Tag ziehen. **Ungeprüft:** iPhone.
 
+**Mitteilung am Pausenende (31.12., `apps-v89`):** Der Hub meldet jede Änderung der Pause (`training-bau/fuss.js` → `training-neu/mitteilung.js`) an einen kleinen Dienst bei Cloudflare (`dienst/pause.mjs`, Worker „pause“ in Justins Konto, kostenlos). Der zählt mit und schickt die Mitteilung, auch wenn das iPhone gesperrt ist.
+Adresse und Zugangscode stehen in `dienst.json` auf dem Zweig `mitteilung` im privaten Vault-Repo (**Zweig nie löschen**), nie hier, dieses Repo ist öffentlich. Kopie und privater Schlüssel am Mac: `~/.config/mindos-mitteilung/`.
+Ausrollen: in `dienst/` `npx wrangler deploy` (angemeldet seit 31.12. mit nur drei Rechten: `wrangler login --scopes account:read user:read workers_scripts:write`, die Warnung über fehlende Rechte ist gewollt). Neuer Code: `wrangler secret put CODE`, dann `dienst.json` nachziehen, die App holt ihn bei 401 von selbst.
+**Geprüft 31.12.** in Chrome mit echtem Dienst: Testen, Pause mit geschlossener App, zurückgenommener Satz. **Ungeprüft:** iPhone im Training.
+
 ## Finanzen (30.12., `apps-v88`)
 
 Unter `/finanzen/`, Kürzel `fi`. Dieselbe Oberfläche wie in der Kommandozentrale (`mindos-entwuerfe/finanzen.html`, Schalter `HANDY`), gebaut mit `mindos-entwuerfe/finanzen-bau/bauen.mjs "<Vault>"` nach `99 System/Utility/Views/Finanzen/view.js`, nie von Hand ändern. **Nach jeder Änderung an `finanzen.html`, `reiter/guss.css`, `reiter/bausteine.css` oder `reiter/logos.js` neu bauen**, sonst driftet das iPhone.
